@@ -111,6 +111,7 @@
         </DataGrid>
 
         <TextBlock Text="{Binding TotalRegistros}"
+                   Foreground="White"
                    Grid.Row="5"
                    Grid.Column="0"/>
                    

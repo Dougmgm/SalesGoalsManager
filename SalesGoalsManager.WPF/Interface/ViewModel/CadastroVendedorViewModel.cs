@@ -1,9 +1,7 @@
-﻿using SalesGoalsManager.RegraDeNegocio;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
+﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.WPF.Comuns;
-using System.Collections.ObjectModel;
 using System.Windows;
 
 namespace SalesGoalsManager.WPF.Interface.ViewModel
@@ -12,41 +10,27 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
     {
         public Action FecharJanela { get; set; }
 
-        public VendedorDto Vendedor { get; set; }
+        public VendedorDto Vendedor { get; set; } = new VendedorDto();
 
-        private VendedorDto _vendedorOriginal;
+        private readonly VendedorCadastro _vendedorCadastro;
 
-        private bool _modoEdicao;
-
-        private readonly VendedorCadastro _vendedorService = ServiceFactory.CreateVendedorService();
-
-        public CadastroVendedorViewModel()
+        public CadastroVendedorViewModel(VendedorCadastro vendedorCadastro)
         {
-            Vendedor = new VendedorDto();
-            _modoEdicao = false;
-
-            CriarComandos();
-        }
-
-        public CadastroVendedorViewModel(VendedorDto vendedorSelecionado, ObservableCollection<VendedorDto> listaVendedores)
-        {
-            _vendedorOriginal = vendedorSelecionado;
-
-            Vendedor = new VendedorDto
-            {
-                Id = vendedorSelecionado.Id,
-                NomeVendedor = vendedorSelecionado.NomeVendedor
-            };
-
-            _modoEdicao = true;
+            _vendedorCadastro = vendedorCadastro;
 
             CriarComandos();
         }
 
         public void CriarComandos()
-        {   
+        {
+            _comandos["Limpar"] = new RelayCommand(x => Limpar());
             _comandos["Voltar"] = new RelayCommand(x => Voltar());
             _comandos["Salvar"] = new RelayCommand(async x => await SalvarAsync());
+        }
+
+        public void Limpar()
+        {
+            Vendedor.NomeVendedor = "";
         }
 
         public void Voltar()
@@ -59,10 +43,8 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         {
             try
             {
-                await _vendedorService.SalvarAsync(Vendedor);
-
-                MessageBox.Show(_modoEdicao ? "Vendedor editado com sucesso." : "Vendedor cadastrado com sucesso."); //COLOCAR CONSTANTES
-
+                await _vendedorCadastro.SalvarAsync(Vendedor);
+                MessageBox.Show("Vendedor cadastrado com sucesso.");
                 FecharJanela?.Invoke();
             }
             catch (Exception ex)

@@ -9,7 +9,7 @@ namespace SalesGoalsManager.RegraDeNegocio
         public SalesGoalsManagerDbContext CreateDbContext(string[] args)
         {
             var options = new DbContextOptionsBuilder<SalesGoalsManagerDbContext>()
-                .UseSqlServer(ServiceFactory.ConnectionString)
+                .UseSqlServer("Server=(localdb)\\mssqllocaldb;Database=SalesGoalsManagerDb;Trusted_Connection=True;TrustServerCertificate=True;")
                 .Options;
 
             return new SalesGoalsManagerDbContext(options);

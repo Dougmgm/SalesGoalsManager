@@ -1,7 +1,4 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.WPF.Interface.ViewModel;
-using System.Collections.ObjectModel;
-using System.Windows;
+﻿using System.Windows;
 
 namespace SalesGoalsManager.WPF.Interface
 {
@@ -10,20 +7,9 @@ namespace SalesGoalsManager.WPF.Interface
     /// </summary>
     public partial class CadastroProduto : Window
     {
-        public CadastroProduto() : this(new CadastroProdutoViewModel())
-        {
-        }
-
-        public CadastroProduto(ProdutoDto produtoSelecionado, ObservableCollection<ProdutoDto> listaProdutos)
-            : this(new CadastroProdutoViewModel(produtoSelecionado, listaProdutos))
-        {
-        }
-
-        private CadastroProduto(CadastroProdutoViewModel viewModel)
+        public CadastroProduto()
         {
             InitializeComponent();
-            viewModel.FecharJanela = Close;
-            DataContext = viewModel;
         }
     }
 }

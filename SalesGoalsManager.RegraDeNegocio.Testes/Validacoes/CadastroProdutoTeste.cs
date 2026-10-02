@@ -1,4 +1,6 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Dto;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
+using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Validacoes;
 using System.ComponentModel.DataAnnotations;
 

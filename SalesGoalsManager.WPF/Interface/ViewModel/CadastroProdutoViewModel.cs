@@ -1,9 +1,7 @@
-﻿using SalesGoalsManager.RegraDeNegocio;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
+﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.WPF.Comuns;
-using System.Collections.ObjectModel;
 using System.Windows;
 
 namespace SalesGoalsManager.WPF.Interface.ViewModel
@@ -11,50 +9,28 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
     public class CadastroProdutoViewModel : ViewModelBase
     {
         public Action FecharJanela { get; set; }
+        public ProdutoDto Produto { get; set; } = new ProdutoDto();
+        public Array ListaCategorias => Enum.GetValues<ProdutoDto.CategoriaProduto>();
 
-        public ProdutoDto Produto { get; set; }
+        private readonly ProdutoCadastro _produtoCadastro;
 
-        public Array ListaCategorias => Enum.GetValues(typeof(ProdutoDto.CategoriaProduto));
-
-        private ProdutoDto _produtoOriginal;
-
-        private bool _modoEdicao;
-
-        private readonly ProdutoCadastro _produtoService = ServiceFactory.CreateProdutoService();
-
-        public CadastroProdutoViewModel()
+        public CadastroProdutoViewModel(ProdutoCadastro produtoCadastro)
         {
-            Produto = new ProdutoDto();
-            _modoEdicao = false;
-
-            CriarComandos();
-        }
-
-        public CadastroProdutoViewModel(ProdutoDto produtoSelecionado, ObservableCollection<ProdutoDto> listaProdutos)
-        {
-            _produtoOriginal = produtoSelecionado;
-
-            Produto = new ProdutoDto
-            {
-                Id = produtoSelecionado.Id,
-                NomeProduto = produtoSelecionado.NomeProduto,
-                Categoria = produtoSelecionado.Categoria
-            };
-
-            _modoEdicao = true;
+            _produtoCadastro = produtoCadastro;
 
             CriarComandos();
         }
 
         public void CriarComandos()
         {
+            _comandos["Limpar"] = new RelayCommand(x => Limpar());
             _comandos["Voltar"] = new RelayCommand(x => Voltar());
             _comandos["Salvar"] = new RelayCommand(async x => await SalvarAsync());
         }
 
         public void Limpar()
         {
-            Produto.NomeProduto = null;
+            Produto.NomeProduto = "";
         }
 
         public void Voltar()
@@ -67,9 +43,9 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         {
             try
             {
-                await _produtoService.SalvarAsync(Produto);
+                await _produtoCadastro.SalvarAsync(Produto);
 
-                MessageBox.Show(_modoEdicao  ? "Produto editado com sucesso." : "Produto cadastrado com sucesso.");
+                MessageBox.Show("Produto cadastrado com sucesso.");
 
                 FecharJanela?.Invoke();
             }

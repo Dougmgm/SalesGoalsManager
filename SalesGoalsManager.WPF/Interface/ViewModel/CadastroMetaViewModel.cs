@@ -1,4 +1,4 @@
-﻿using SalesGoalsManager.RegraDeNegocio;
+﻿using Microsoft.Extensions.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Consultas;
@@ -16,13 +16,13 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
 
         public WpfDto.MetaVendedorDto MetaVendedor { get; set; }
 
-        private WpfDto.MetaVendedorDto _metaOriginal;
-
         private bool _modoEdicao;
 
-        private readonly MetaCadastro _metaCadastro = ServiceFactory.CriarMetaCadastro();
-        private readonly ProdutoConsulta _produtoConsulta = ServiceFactory.CriarProdutoConsulta();
-        private readonly VendedorConsulta _vendedorConsulta = ServiceFactory.CriarVendedorConsulta();
+        private readonly MetaCadastro _metaCadastro = App.Services.GetRequiredService<MetaCadastro>();
+
+        private readonly ProdutoConsulta _produtoConsulta = App.Services.GetRequiredService<ProdutoConsulta>();
+
+        private readonly VendedorConsulta _vendedorConsulta = App.Services.GetRequiredService<VendedorConsulta>();
 
         private List<ProdutoDto> _listaProdutos;
         public List<ProdutoDto> ListaProdutos
@@ -66,7 +66,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             }
         }
 
-        public Array ListaPeriodicidades => Enum.GetValues(typeof(WpfDto.Periodicidade));
+        public Array ListaPeriodicidades => Enum.GetValues<WpfDto.Periodicidade>();
 
         public CadastroMetaViewModel(ObservableCollection<WpfDto.MetaVendedorDto> listaMetas)
         {
@@ -77,10 +77,8 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             _ = CarregarDadosIniciaisAsync();
         }
 
-        public CadastroMetaViewModel(WpfDto.MetaVendedorDto metaSelecionada, ObservableCollection<WpfDto.MetaVendedorDto> listaMetas)
+        public CadastroMetaViewModel(WpfDto.MetaVendedorDto metaSelecionada)
         {
-            _metaOriginal = metaSelecionada;
-
             MetaVendedor = new WpfDto.MetaVendedorDto
             {
                 Id = metaSelecionada.Id,

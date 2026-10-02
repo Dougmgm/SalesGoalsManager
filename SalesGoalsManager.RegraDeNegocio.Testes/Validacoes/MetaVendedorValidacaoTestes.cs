@@ -1,15 +1,29 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Comuns;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SalesGoalsManager.RegraDeNegocio.Comuns;
+using SalesGoalsManager.RegraDeNegocio.Consultas;
+using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Extensoes.Exceptions;
 using SalesGoalsManager.RegraDeNegocio.Validacoes;
 using System.Collections.ObjectModel;
-using Xunit;
 
 namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
 {
     public class MetaVendedorValidacaoTestes
     {
         private readonly MetaVendedorValidacao _validacao = new();
+
+        private readonly IServiceProvider _services;
+
+        public MetaVendedorValidacaoTestes()
+        {
+            var services = new ServiceCollection();
+
+            services.AddRegraDeNegocio(
+                "Server=(localdb)\\mssqllocaldb;Database=SalesGoalsManagerDb;Trusted_Connection=True;TrustServerCertificate=True;");
+
+            _services = services.BuildServiceProvider();
+        }
 
         private static MetaVendedorDto CriarMetaValida()
         {
@@ -47,7 +61,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
         [Fact]
         public async Task Listar_Todos_Async_Deve_Retornar_Produtos_Do_Banco()
         {
-            var consulta = ServiceFactory.CriarProdutoConsulta();
+            var consulta = _services.GetRequiredService<ProdutoConsulta>();
             var produtos = await consulta.ListarTodosAsync();
 
             Assert.NotEmpty(produtos);

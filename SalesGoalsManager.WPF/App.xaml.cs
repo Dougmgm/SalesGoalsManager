@@ -1,14 +1,36 @@
-﻿using System.Configuration;
-using System.Data;
+﻿using Microsoft.Extensions.DependencyInjection;
+using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
+using SalesGoalsManager.WPF.Interface.ViewModel;
+using SalesGoalsManager.WPF.Interface;
 using System.Windows;
+using SalesGoalsManager.WPF.DependencyInjection;
 
-namespace SalesGoalsManager.WPF1
+namespace SalesGoalsManager.WPF
 {
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
     public partial class App : Application
     {
-    }
+        public static IServiceProvider Services { get; private set; }
 
+        private const string ConnectionString =
+            "Server=(localdb)\\mssqllocaldb;Database=SalesGoalsManagerDb;Trusted_Connection=True;TrustServerCertificate=True;";
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            base.OnStartup(e);
+
+            var services = new ServiceCollection();
+
+            services.AddRegraDeNegocio(ConnectionString);
+            services.AddViewModels();                    
+
+            Services = services.BuildServiceProvider();
+
+            var telaInicial = new TelaInicial
+            {
+                DataContext = Services.GetRequiredService<TelaInicialViewModel>()
+            };
+
+            telaInicial.Show();
+        }
+    }
 }

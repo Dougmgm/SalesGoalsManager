@@ -1,5 +1,4 @@
-﻿using SalesGoalsManager.WPF.Interface.ViewModel;
-using System.Windows;
+﻿using System.Windows;
 
 namespace SalesGoalsManager.WPF.Interface
 {
@@ -11,7 +10,6 @@ namespace SalesGoalsManager.WPF.Interface
         public TelaInicial()
         {
             InitializeComponent();
-            this.DataContext = new TelaInicialViewModel();
         }
     }
 }
