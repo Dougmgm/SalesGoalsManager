@@ -1,6 +1,6 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Interfaces;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 
 namespace SalesGoalsManager.RegraDeNegocio.Cadastro
 {

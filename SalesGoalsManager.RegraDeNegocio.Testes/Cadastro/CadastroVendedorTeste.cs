@@ -1,8 +1,8 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 using System.ComponentModel.DataAnnotations;
 
-namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
+namespace SalesGoalsManager.RegraDeNegocio.Testes.Cadastro
 {
     public class CadastroVendedorTeste
     {
@@ -23,8 +23,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             var vendedor = CriarVendedorValido();
             vendedor.NomeVendedor = "";
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(vendedor, new List<VendedorDto>()));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(vendedor, new List<VendedorDto>()));
 
             Assert.Contains("Vendedor", excecao.Message);
         }
@@ -35,8 +34,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             var vendedor = CriarVendedorValido();
             vendedor.NomeVendedor = null;
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(vendedor, new List<VendedorDto>()));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(vendedor, new List<VendedorDto>()));
 
             Assert.Contains("Vendedor", excecao.Message);
         }
@@ -51,8 +49,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             vendedorExistente.Id = "2";
             vendedorExistente.NomeVendedor = vendedor.NomeVendedor;
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(vendedor, new List<VendedorDto> { vendedorExistente }));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(vendedor, new List<VendedorDto> { vendedorExistente }));
 
             Assert.Contains("Já existe um vendedor cadastrado", excecao.Message);
         }
@@ -68,8 +65,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             vendedorExistente.Id = "2";
             vendedorExistente.NomeVendedor = "JOÃO DA SILVA";
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(vendedor, new List<VendedorDto> { vendedorExistente }));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(vendedor, new List<VendedorDto> { vendedorExistente }));
 
             Assert.Contains("Já existe um vendedor cadastrado", excecao.Message);
         }
@@ -82,8 +78,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
 
             var listaComEleMesmo = new List<VendedorDto> { vendedor };
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(vendedor, listaComEleMesmo));
+            var excecao = Record.Exception(() => _validacao.Validar(vendedor, listaComEleMesmo));
 
             Assert.Null(excecao);
         }
@@ -98,8 +93,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             outroVendedor.Id = "2";
             outroVendedor.NomeVendedor = "Maria Santos";
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(vendedor, new List<VendedorDto> { outroVendedor }));
+            var excecao = Record.Exception(() => _validacao.Validar(vendedor, new List<VendedorDto> { outroVendedor }));
 
             Assert.Null(excecao);
         }
@@ -109,8 +103,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
         {
             var vendedor = CriarVendedorValido();
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(vendedor, new List<VendedorDto>()));
+            var excecao = Record.Exception(() => _validacao.Validar(vendedor, new List<VendedorDto>()));
 
             Assert.Null(excecao);
         }

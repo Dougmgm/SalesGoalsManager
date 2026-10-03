@@ -1,10 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
-using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+﻿using SalesGoalsManager.RegraDeNegocio.Dto;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 using System.ComponentModel.DataAnnotations;
 
-namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
+namespace SalesGoalsManager.RegraDeNegocio.Testes.Cadastro
 {
     public class CadastroProdutoTeste
     {
@@ -26,8 +24,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             var produto = CriarProdutoValido();
             produto.NomeProduto = "";
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(produto, new List<ProdutoDto>()));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(produto, new List<ProdutoDto>()));
 
             Assert.Contains("Nome do produto", excecao.Message);
         }
@@ -38,8 +35,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             var produto = CriarProdutoValido();
             produto.NomeProduto = null;
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(produto, new List<ProdutoDto>()));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(produto, new List<ProdutoDto>()));
 
             Assert.Contains("Nome do produto", excecao.Message);
         }
@@ -54,8 +50,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             produtoExistente.Id = "2";
             produtoExistente.NomeProduto = produto.NomeProduto;
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(produto, new List<ProdutoDto> { produtoExistente }));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(produto, new List<ProdutoDto> { produtoExistente }));
 
             Assert.Contains("Já existe um produto cadastrado", excecao.Message);
         }
@@ -71,8 +66,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             produtoExistente.Id = "2";
             produtoExistente.NomeProduto = "BARRIS";
 
-            var excecao = Assert.Throws<ValidationException>(
-                () => _validacao.Validar(produto, new List<ProdutoDto> { produtoExistente }));
+            var excecao = Assert.Throws<ValidationException>(() => _validacao.Validar(produto, new List<ProdutoDto> { produtoExistente }));
 
             Assert.Contains("Já existe um produto cadastrado", excecao.Message);
         }
@@ -85,8 +79,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
 
             var listaComEleMesmo = new List<ProdutoDto> { produto };
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(produto, listaComEleMesmo));
+            var excecao = Record.Exception(() => _validacao.Validar(produto, listaComEleMesmo));
 
             Assert.Null(excecao);
         }
@@ -101,8 +94,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             outroProduto.Id = "2";
             outroProduto.NomeProduto = "Garrafas e Latas";
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(produto, new List<ProdutoDto> { outroProduto }));
+            var excecao = Record.Exception(() => _validacao.Validar(produto, new List<ProdutoDto> { outroProduto }));
 
             Assert.Null(excecao);
         }
@@ -112,8 +104,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
         {
             var produto = CriarProdutoValido();
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(produto, new List<ProdutoDto>()));
+            var excecao = Record.Exception(() => _validacao.Validar(produto, new List<ProdutoDto>()));
 
             Assert.Null(excecao);
         }
@@ -126,8 +117,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
             var produto = CriarProdutoValido();
             produto.Categoria = categoria;
 
-            var excecao = Record.Exception(
-                () => _validacao.Validar(produto, new List<ProdutoDto>()));
+            var excecao = Record.Exception(() => _validacao.Validar(produto, new List<ProdutoDto>()));
 
             Assert.Null(excecao);
         }

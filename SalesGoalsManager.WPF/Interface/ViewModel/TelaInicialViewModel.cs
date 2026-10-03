@@ -1,10 +1,9 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Consultas;
+using SalesGoalsManager.RegraDeNegocio.Consulta;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Extensoes;
 using SalesGoalsManager.WPF.Comuns;
-using SalesGoalsManager.WPF.Interface;
 using SalesGoalsManager.WPF.RegraDeNegocio.Dto;
 using System.Collections.ObjectModel;
 using System.Windows;
@@ -90,33 +89,46 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         public async void CadastrarProduto()
         {
             var viewModel = _criarCadastroProdutoViewModel();
-            var form = new CadastroProduto { DataContext = viewModel };
+
+            var form = new CadastroProduto 
+            { 
+                DataContext = viewModel 
+            };
+
             viewModel.FecharJanela = form.Close;
 
             form.ShowDialog();
+
             await CarregarDados();
         }
 
         public async Task CadastrarVendedor()
         {
             var viewModel = _criarCadastroVendedorViewModel();
-            var form = new CadastroVendedor { DataContext = viewModel };
+
+            var form = new CadastroVendedor
+            { 
+                DataContext = viewModel 
+            };
             viewModel.FecharJanela = form.Close;
 
             form.ShowDialog();
+
             await CarregarDados();
         }
 
-        private async Task CadastrarMeta()
+        private async void CadastrarMeta()
         {
             var viewModel = _criarCadastroMetaViewModel(null);
+
             var form = new CadastroMeta(viewModel);
 
             form.ShowDialog();
+
             await CarregarDados();
         }
 
-        public async Task EditarMeta()
+        public async void EditarMeta()
         {
             if (MetaSelecionada.IsNull())
             {
@@ -125,9 +137,11 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             }
 
             var viewModel = _criarCadastroMetaViewModel(MetaSelecionada);
+
             var form = new CadastroMeta(viewModel);
 
             form.ShowDialog();
+
             await CarregarDados();
         }
 
@@ -155,7 +169,8 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
 
             string termo = Tela.TextoDeBusca.Trim().ToUpper();
 
-            var filtrado = ListaMetas.Where(x => x.NomeVendedor.ToUpper().Contains(termo) ||
+            var filtrado = ListaMetas.Where(x =>
+                x.NomeVendedor.ToUpper().Contains(termo) ||
                 x.ProdutoNome.ToUpper().Contains(termo) ||
                 x.TipoMeta.ToString().ToUpper().Contains(termo)).ToList();
 
@@ -176,7 +191,9 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
                 await _metaCadastro.ExcluirAsync(MetaSelecionada.Id);
 
                 ListaMetas.Remove(MetaSelecionada);
+
                 ListaFiltrada.Remove(MetaSelecionada);
+
                 DefinirTotalRegistros();
             }
         }

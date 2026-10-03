@@ -1,11 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Consultas;
+using SalesGoalsManager.RegraDeNegocio.Consulta;
 using SalesGoalsManager.RegraDeNegocio.Contexto;
 using SalesGoalsManager.RegraDeNegocio.Interfaces;
 using SalesGoalsManager.RegraDeNegocio.Repositorios;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 
 namespace SalesGoalsManager.RegraDeNegocio.DependencyInjection
 {

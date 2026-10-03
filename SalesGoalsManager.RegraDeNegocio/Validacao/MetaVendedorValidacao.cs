@@ -5,7 +5,7 @@ using SalesGoalsManager.RegraDeNegocio.Extensoes;
 using SalesGoalsManager.RegraDeNegocio.Extensoes.Exceptions;
 using System.Collections.ObjectModel;
 
-namespace SalesGoalsManager.RegraDeNegocio.Validacoes
+namespace SalesGoalsManager.RegraDeNegocio.Validacao
 {
     public class MetaVendedorValidacao
     {
@@ -40,7 +40,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Validacoes
         public void ValidarMetaRepetida(MetaVendedorDto meta, ObservableCollection<MetaVendedorDto> metasExistentes, List<string> erros)
         {
             bool jaExiste = metasExistentes.Any(m =>
-                m.Id != meta.Id && 
+                m.Id != meta.Id &&
                 m.NomeVendedor == meta.NomeVendedor &&
                 m.Produto == meta.Produto &&
                 m.Periodicidade == meta.Periodicidade);

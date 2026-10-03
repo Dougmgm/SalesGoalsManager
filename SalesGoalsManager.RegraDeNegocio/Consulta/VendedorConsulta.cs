@@ -1,7 +1,7 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Interfaces;
 
-namespace SalesGoalsManager.RegraDeNegocio.Consultas
+namespace SalesGoalsManager.RegraDeNegocio.Consulta
 {
     public class VendedorConsulta
     {

@@ -1,14 +1,14 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Consultas;
+using SalesGoalsManager.RegraDeNegocio.Consulta;
 using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 using SalesGoalsManager.RegraDeNegocio.Extensoes.Exceptions;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 using System.Collections.ObjectModel;
 
-namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
+namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacao
 {
     public class MetaVendedorValidacaoTestes
     {
@@ -109,7 +109,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
         public void Validar_Deve_Lancar_Excecao_Quando_Tipo_Meta_Nao_Preenchido()
         {
             var meta = CriarMetaValida();
-            meta.TipoMeta = default; 
+            meta.TipoMeta = default;
 
             var excecao = Assert.Throws<ValidacaoDadosException>(
                 () => _validacao.Validar(meta, new ObservableCollection<MetaVendedorDto>(), CriarProdutoLiquido()));

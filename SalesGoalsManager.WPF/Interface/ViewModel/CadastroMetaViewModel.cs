@@ -1,6 +1,6 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Consultas;
+using SalesGoalsManager.RegraDeNegocio.Consulta;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 using SalesGoalsManager.WPF.Comuns;

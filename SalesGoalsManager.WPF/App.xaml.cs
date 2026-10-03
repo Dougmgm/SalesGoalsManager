@@ -18,6 +18,12 @@ namespace SalesGoalsManager.WPF
         {
             base.OnStartup(e);
 
+            DispatcherUnhandledException += (sender, args) =>
+            {
+                MessageBox.Show($"Erro não tratado: {args.Exception.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                args.Handled = true;
+            };
+
             var services = new ServiceCollection();
 
             services.AddRegraDeNegocio(ConnectionString);

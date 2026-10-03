@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Interfaces;
-using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using SalesGoalsManager.RegraDeNegocio.Validacao;
 using System.Collections.ObjectModel;
 using System.ComponentModel.DataAnnotations;
 

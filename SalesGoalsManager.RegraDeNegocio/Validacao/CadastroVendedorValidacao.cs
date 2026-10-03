@@ -3,10 +3,10 @@ using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Extensoes;
 using System.ComponentModel.DataAnnotations;
 
-namespace SalesGoalsManager.RegraDeNegocio.Validacoes
+namespace SalesGoalsManager.RegraDeNegocio.Validacao
 {
     public class CadastroVendedorValidacao
-    {       
+    {
         public void Validar(VendedorDto vendedor, List<VendedorDto> vendedoresExistentes)
         {
             var erros = new List<string>();
