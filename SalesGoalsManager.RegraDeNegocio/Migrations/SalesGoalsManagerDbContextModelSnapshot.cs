@@ -7,7 +7,7 @@ using SalesGoalsManager.RegraDeNegocio.Contexto;
 
 #nullable disable
 
-namespace SalesGoalManager.RegraDeNegocio.Migrations
+namespace SalesGoalsManager.RegraDeNegocio.Migrations
 {
     [DbContext(typeof(SalesGoalsManagerDbContext))]
     partial class SalesGoalsManagerDbContextModelSnapshot : ModelSnapshot
@@ -21,7 +21,7 @@ namespace SalesGoalManager.RegraDeNegocio.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("SalesGoalManager.RegraDeNegocio.Entidades.Meta", b =>
+            modelBuilder.Entity("SalesGoalsManager.RegraDeNegocio.Entidades.Meta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -48,12 +48,13 @@ namespace SalesGoalManager.RegraDeNegocio.Migrations
 
                     b.HasIndex("ProdutoId");
 
-                    b.HasIndex("VendedorId");
+                    b.HasIndex("VendedorId", "ProdutoId", "Periodicidade")
+                        .IsUnique();
 
                     b.ToTable("Meta", (string)null);
                 });
 
-            modelBuilder.Entity("SalesGoalManager.RegraDeNegocio.Entidades.Produto", b =>
+            modelBuilder.Entity("SalesGoalsManager.RegraDeNegocio.Entidades.Produto", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -74,7 +75,7 @@ namespace SalesGoalManager.RegraDeNegocio.Migrations
                     b.ToTable("Produto", (string)null);
                 });
 
-            modelBuilder.Entity("SalesGoalManager.RegraDeNegocio.Entidades.Vendedor", b =>
+            modelBuilder.Entity("SalesGoalsManager.RegraDeNegocio.Entidades.Vendedor", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -92,15 +93,15 @@ namespace SalesGoalManager.RegraDeNegocio.Migrations
                     b.ToTable("Vendedor", (string)null);
                 });
 
-            modelBuilder.Entity("SalesGoalManager.RegraDeNegocio.Entidades.Meta", b =>
+            modelBuilder.Entity("SalesGoalsManager.RegraDeNegocio.Entidades.Meta", b =>
                 {
-                    b.HasOne("SalesGoalManager.RegraDeNegocio.Entidades.Produto", "Produto")
+                    b.HasOne("SalesGoalsManager.RegraDeNegocio.Entidades.Produto", "Produto")
                         .WithMany()
                         .HasForeignKey("ProdutoId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("SalesGoalManager.RegraDeNegocio.Entidades.Vendedor", "Vendedor")
+                    b.HasOne("SalesGoalsManager.RegraDeNegocio.Entidades.Vendedor", "Vendedor")
                         .WithMany()
                         .HasForeignKey("VendedorId")
                         .OnDelete(DeleteBehavior.Restrict)

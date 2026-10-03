@@ -1,8 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using SalesGoalsManager.RegraDeNegocio.Interfaces;
 using SalesGoalsManager.RegraDeNegocio.Contexto;
 using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Entidades;
+using SalesGoalsManager.RegraDeNegocio.Interfaces;
 
 namespace SalesGoalsManager.RegraDeNegocio.Repositorios
 {
@@ -41,7 +41,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Repositorios
             {
                 VendedorId = int.Parse(dto.Vendedor),
                 ProdutoId = int.Parse(dto.Produto),
-                Periodicidade = Enum.Parse<Periodicidade>(dto.Periodicidade),
+                Periodicidade = dto.Periodicidade,
                 TipoMeta = dto.TipoMeta,
                 ValorMeta = dto.ValorMeta
             };
@@ -57,7 +57,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Repositorios
 
             entidade.VendedorId = int.Parse(dto.Vendedor);
             entidade.ProdutoId = int.Parse(dto.Produto);
-            entidade.Periodicidade = Enum.Parse<Periodicidade>(dto.Periodicidade);
+            entidade.Periodicidade = dto.Periodicidade;
             entidade.TipoMeta = dto.TipoMeta;
             entidade.ValorMeta = dto.ValorMeta;
 
@@ -83,7 +83,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Repositorios
                 NomeVendedor = meta.Vendedor?.Nome,
                 Produto = meta.ProdutoId.ToString(),
                 ProdutoNome = meta.Produto?.NomeProduto,
-                Periodicidade = meta.Periodicidade.ToString(),
+                Periodicidade = meta.Periodicidade,
                 TipoMeta = meta.TipoMeta,
                 ValorMeta = meta.ValorMeta
             };

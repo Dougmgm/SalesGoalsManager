@@ -1,20 +1,21 @@
 ﻿using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
-namespace SalesGoalsManager.WPF.Comuns
+namespace SalesGoalsManager.RegraDeNegocio.Comuns
 {
     public class NotifyPropertyChangedBase : INotifyPropertyChanged
     {
         public event PropertyChangedEventHandler PropertyChanged;
-
-        protected virtual void OnPropertyChanged(string propertyName)
+        protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
 
-        protected bool SetProperty<T>(ref T field, T value, string propertyName)
+        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = null)
         {
             if (EqualityComparer<T>.Default.Equals(field, value))
                 return false;
+
             field = value;
             OnPropertyChanged(propertyName);
             return true;

@@ -3,6 +3,7 @@ using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Consultas;
 using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
 using SalesGoalsManager.RegraDeNegocio.Dto;
+using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 using SalesGoalsManager.RegraDeNegocio.Extensoes.Exceptions;
 using SalesGoalsManager.RegraDeNegocio.Validacoes;
 using System.Collections.ObjectModel;
@@ -32,7 +33,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
                 Id = "1",
                 NomeVendedor = "João da Silva",
                 Produto = "1",
-                Periodicidade = Periodicidade.Mensal.ToString(),
+                Periodicidade = Periodicidade.Mensal,
                 TipoMeta = TipoMeta.Monetario,
                 ValorMeta = 1500
             };
@@ -117,16 +118,15 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
         }
 
         [Theory]
-        [InlineData("0")]
-        [InlineData("")]
-        [InlineData("TESTE")]
-        public void Validar_Deve_Lancar_Excecao_Quando_Periodicidade_Invalida_Ou_Nao_Preenchida(string periodicidadeInvalida)
+        [InlineData(0)]
+        [InlineData(99)]
+        [InlineData(-1)]
+        public void Validar_Deve_Lancar_Excecao_Quando_Periodicidade_Invalida_Ou_Nao_Preenchida(int periodicidadeInvalida)
         {
             var meta = CriarMetaValida();
-            meta.Periodicidade = periodicidadeInvalida;
+            meta.Periodicidade = (Periodicidade)periodicidadeInvalida;
 
-            var excecao = Assert.Throws<ValidacaoDadosException>(
-                () => _validacao.Validar(meta, new ObservableCollection<MetaVendedorDto>(), CriarProdutoLiquido()));
+            var excecao = Assert.Throws<ValidacaoDadosException>(() => _validacao.Validar(meta, new ObservableCollection<MetaVendedorDto>(), CriarProdutoLiquido()));
 
             Assert.Contains(Constantes.MsgPeriodicidadeNaoPreenchida, excecao.Message);
         }
@@ -216,7 +216,6 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
                 Id = "1",
                 NomeVendedor = "",
                 Produto = null,
-                Periodicidade = "",
                 TipoMeta = default,
                 ValorMeta = 0
             };
@@ -266,7 +265,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Testes.Validacoes
 
             var metaExistente = CriarMetaValida();
             metaExistente.Id = "999";
-            metaExistente.Periodicidade = Periodicidade.Semanal.ToString();
+            metaExistente.Periodicidade = Periodicidade.Semanal;
 
             var metasExistentes = new ObservableCollection<MetaVendedorDto> { metaExistente };
             var erros = new List<string>();

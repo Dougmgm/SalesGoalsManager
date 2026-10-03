@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
+using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.WPF.Interface.ViewModel;
 
 namespace SalesGoalsManager.WPF.DependencyInjection
@@ -17,6 +18,9 @@ namespace SalesGoalsManager.WPF.DependencyInjection
             services.AddTransient<Func<CadastroProdutoViewModel>>(provider => () => provider.GetRequiredService<CadastroProdutoViewModel>());
 
             services.AddTransient<Func<CadastroVendedorViewModel>>(provider => () => provider.GetRequiredService<CadastroVendedorViewModel>());
+
+            services.AddTransient<Func<MetaVendedorDto, CadastroMetaViewModel>>(provider => meta => ActivatorUtilities.CreateInstance<CadastroMetaViewModel>(provider, meta));
+
 
             return services;
         }

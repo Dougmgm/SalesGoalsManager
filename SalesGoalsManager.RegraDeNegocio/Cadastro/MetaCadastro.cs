@@ -1,6 +1,9 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Dto;
+﻿using Microsoft.EntityFrameworkCore;
+using SalesGoalsManager.RegraDeNegocio.Dto;
 using SalesGoalsManager.RegraDeNegocio.Interfaces;
 using SalesGoalsManager.RegraDeNegocio.Validacoes;
+using System.Collections.ObjectModel;
+using System.ComponentModel.DataAnnotations;
 
 namespace SalesGoalsManager.RegraDeNegocio.Cadastro
 {
@@ -19,14 +22,21 @@ namespace SalesGoalsManager.RegraDeNegocio.Cadastro
         {
             var metasExistentes = await _metaRepositorio.ObterTodasAsync();
 
-            _validacao.Validar(meta, new System.Collections.ObjectModel.ObservableCollection<MetaVendedorDto>(metasExistentes), produto);
+            _validacao.Validar(meta, new ObservableCollection<MetaVendedorDto>(metasExistentes), produto);
 
             bool ehEdicao = !string.IsNullOrEmpty(meta.Id);
 
-            if (ehEdicao)
-                await _metaRepositorio.AtualizarAsync(meta);
-            else
-                await _metaRepositorio.AdicionarAsync(meta);
+            try
+            {
+                if (ehEdicao)
+                    await _metaRepositorio.AtualizarAsync(meta);
+                else
+                    await _metaRepositorio.AdicionarAsync(meta);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("IX_Meta_VendedorId_ProdutoId_Periodicidade") == true)
+            {
+                throw new ValidationException("Já existe uma meta cadastrada para esse vendedor, produto e periodicidade.");
+            }
         }
 
         public async Task ExcluirAsync(string id)

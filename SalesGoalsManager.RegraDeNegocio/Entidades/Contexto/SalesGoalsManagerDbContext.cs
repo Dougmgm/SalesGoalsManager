@@ -45,6 +45,9 @@ namespace SalesGoalsManager.RegraDeNegocio.Contexto
                    .WithMany()
                    .HasForeignKey(m => m.ProdutoId)
                    .OnDelete(DeleteBehavior.Restrict);
+
+                cfg.HasIndex(m => new { m.VendedorId, m.ProdutoId, m.Periodicidade })
+                  .IsUnique();
             });
         }
     }

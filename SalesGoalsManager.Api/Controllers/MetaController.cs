@@ -42,37 +42,21 @@ namespace SalesGoalsManager.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> Cadastrar([FromBody] MetaVendedorDto meta)
         {
-            try
-            {
-                var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
+            var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
 
-                await _metaCadastro.SalvarAsync(meta, produto);
+            await _metaCadastro.SalvarAsync(meta, produto);
 
-                return Ok();
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            return Ok();
         }
+
 
         [HttpPut("{id}")]
         public async Task<IActionResult> Atualizar(string id, [FromBody] MetaVendedorDto meta)
         {
-            try
-            {
-                meta.Id = id;
-
-                var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
-
-                await _metaCadastro.SalvarAsync(meta, produto);
-
-                return Ok();
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            meta.Id = id;
+            var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
+            await _metaCadastro.SalvarAsync(meta, produto);
+            return Ok();
         }
 
         [HttpDelete("{id}")]

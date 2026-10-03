@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel;
 
-namespace SalesGoalsManager.RegraDeNegocio.Dto
+namespace SalesGoalsManager.RegraDeNegocio.Dto.Enum
 {
     public enum Periodicidade
     {

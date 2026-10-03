@@ -21,7 +21,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Validacoes
             if (nomeDuplicado)
                 erros.Add(Constantes.MsgVendedorMesmoNome);
 
-            if (erros.Any())
+            if (erros.Count != 0)
                 throw new ValidationException(string.Join(Environment.NewLine, erros));
         }
     }

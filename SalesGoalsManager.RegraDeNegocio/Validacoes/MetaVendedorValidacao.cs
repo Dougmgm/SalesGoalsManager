@@ -1,5 +1,6 @@
 ﻿using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Dto;
+using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 using SalesGoalsManager.RegraDeNegocio.Extensoes;
 using SalesGoalsManager.RegraDeNegocio.Extensoes.Exceptions;
 using System.Collections.ObjectModel;
@@ -24,7 +25,7 @@ namespace SalesGoalsManager.RegraDeNegocio.Validacoes
             if (meta.TipoMeta.IsEmpty())
                 erros.Add(Constantes.MsgTipoMetaNaoPreenchida);
 
-            if (!Enum.TryParse<Periodicidade>(meta.Periodicidade, out var periodicidade) || periodicidade.IsEmpty())
+            if (!Enum.IsDefined(meta.Periodicidade))
                 erros.Add(Constantes.MsgPeriodicidadeNaoPreenchida);
 
             if (produto is not null)

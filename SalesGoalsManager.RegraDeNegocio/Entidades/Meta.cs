@@ -1,4 +1,4 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Dto;
+﻿using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 
 namespace SalesGoalsManager.RegraDeNegocio.Entidades
 {

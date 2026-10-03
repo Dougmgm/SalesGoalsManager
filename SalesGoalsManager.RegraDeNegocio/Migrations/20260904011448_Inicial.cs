@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace SalesGoalManager.RegraDeNegocio.Migrations
+namespace SalesGoalsManager.RegraDeNegocio.Migrations
 {
     /// <inheritdoc />
     public partial class Inicial : Migration

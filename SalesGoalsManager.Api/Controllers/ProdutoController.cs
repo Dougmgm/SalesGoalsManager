@@ -39,30 +39,16 @@ namespace SalesGoalsManager.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> Cadastrar([FromBody] ProdutoDto produto)
         {
-            try
-            {
-                await _cadastroProduto.SalvarAsync(produto);
-                return Ok();
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            await _cadastroProduto.SalvarAsync(produto);
+            return Ok();
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> Atualizar(string id, [FromBody] ProdutoDto produto)
         {
-            try
-            {
-                produto.Id = id;
-                await _cadastroProduto.SalvarAsync(produto);
-                return Ok();
-            }
-            catch (Exception ex)
-            {
-                return BadRequest(ex.Message);
-            }
+            produto.Id = id;
+            await _cadastroProduto.SalvarAsync(produto);
+            return Ok();
         }
 
         [HttpDelete("{id}")]

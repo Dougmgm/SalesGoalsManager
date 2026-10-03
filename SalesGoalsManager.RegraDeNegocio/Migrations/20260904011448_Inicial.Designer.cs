@@ -8,7 +8,7 @@ using SalesGoalsManager.RegraDeNegocio.Contexto;
 
 #nullable disable
 
-namespace SalesGoalManager.RegraDeNegocio.Migrations
+namespace SalesGoalsManager.RegraDeNegocio.Migrations
 {
     [DbContext(typeof(SalesGoalsManagerDbContext))]
     [Migration("20260904011448_Inicial")]

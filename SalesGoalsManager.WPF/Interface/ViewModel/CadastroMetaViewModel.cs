@@ -1,12 +1,10 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
+﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
 using SalesGoalsManager.RegraDeNegocio.Comuns;
 using SalesGoalsManager.RegraDeNegocio.Consultas;
 using SalesGoalsManager.RegraDeNegocio.Dto;
+using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
 using SalesGoalsManager.WPF.Comuns;
-using System.Collections.ObjectModel;
 using System.Windows;
-using WpfDto = SalesGoalsManager.WPF.RegraDeNegocio.Dto;
 
 namespace SalesGoalsManager.WPF.Interface.ViewModel
 {
@@ -14,15 +12,13 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
     {
         public Action FecharJanela { get; set; }
 
-        public WpfDto.MetaVendedorDto MetaVendedor { get; set; }
+        public MetaVendedorDto MetaVendedor { get; set; }
 
-        private bool _modoEdicao;
+        private readonly bool _modoEdicao;
 
-        private readonly MetaCadastro _metaCadastro = App.Services.GetRequiredService<MetaCadastro>();
-
-        private readonly ProdutoConsulta _produtoConsulta = App.Services.GetRequiredService<ProdutoConsulta>();
-
-        private readonly VendedorConsulta _vendedorConsulta = App.Services.GetRequiredService<VendedorConsulta>();
+        private readonly MetaCadastro _metaCadastro;
+        private readonly ProdutoConsulta _produtoConsulta;
+        private readonly VendedorConsulta _vendedorConsulta;
 
         private List<ProdutoDto> _listaProdutos;
         public List<ProdutoDto> ListaProdutos
@@ -66,38 +62,36 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             }
         }
 
-        public Array ListaPeriodicidades => Enum.GetValues<WpfDto.Periodicidade>();
+        public Array ListaPeriodicidades => Enum.GetValues<Periodicidade>();
 
-        public CadastroMetaViewModel(ObservableCollection<WpfDto.MetaVendedorDto> listaMetas)
+        public CadastroMetaViewModel(MetaCadastro metaCadastro, ProdutoConsulta produtoConsulta, VendedorConsulta vendedorConsulta,
+            MetaVendedorDto metaSelecionada = null)
         {
-            MetaVendedor = new WpfDto.MetaVendedorDto();
-            _modoEdicao = false;
+            _metaCadastro = metaCadastro;
+            _produtoConsulta = produtoConsulta;
+            _vendedorConsulta = vendedorConsulta;
+
+            _modoEdicao = metaSelecionada is not null;
+
+            MetaVendedor = _modoEdicao
+                ? new MetaVendedorDto
+                {
+                    Id = metaSelecionada.Id,
+                    Vendedor = metaSelecionada.Vendedor,
+                    NomeVendedor = metaSelecionada.NomeVendedor,
+                    Produto = metaSelecionada.Produto,
+                    ProdutoNome = metaSelecionada.ProdutoNome,
+                    Periodicidade = metaSelecionada.Periodicidade,
+                    ValorMeta = metaSelecionada.ValorMeta,
+                    TipoMeta = metaSelecionada.TipoMeta
+                }
+                : new MetaVendedorDto();
 
             CriarComandos();
-            _ = CarregarDadosIniciaisAsync();
+            _ = CarregarDadosIniciaisAsync(preSelecionar: _modoEdicao);
         }
 
-        public CadastroMetaViewModel(WpfDto.MetaVendedorDto metaSelecionada)
-        {
-            MetaVendedor = new WpfDto.MetaVendedorDto
-            {
-                Id = metaSelecionada.Id,
-                Vendedor = metaSelecionada.Vendedor,
-                NomeVendedor = metaSelecionada.NomeVendedor,
-                Produto = metaSelecionada.Produto,
-                ProdutoNome = metaSelecionada.ProdutoNome,
-                Periodicidade = metaSelecionada.Periodicidade,
-                ValorMeta = metaSelecionada.ValorMeta,
-                TipoMeta = metaSelecionada.TipoMeta
-            };
-
-            _modoEdicao = true;
-
-            CriarComandos();
-            _ = CarregarDadosIniciaisAsync(preSelecionar: true);
-        }
-
-        private async Task CarregarDadosIniciaisAsync(bool preSelecionar = false)
+        private async Task CarregarDadosIniciaisAsync(bool preSelecionar)
         {
             try
             {
@@ -131,7 +125,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
 
         public void Limpar()
         {
-            MetaVendedor.NomeVendedor = null;
+            MetaVendedor.NomeVendedor = "";
             MetaVendedor.ValorMeta = 0;
         }
 
@@ -145,9 +139,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         {
             try
             {
-                var metaParaSalvar = MetaVendedorMapper.ParaRegraDeNegocio(MetaVendedor);
-
-                await _metaCadastro.SalvarAsync(metaParaSalvar, ProdutoSelecionado);
+                await _metaCadastro.SalvarAsync(MetaVendedor, ProdutoSelecionado);
 
                 MessageBox.Show(_modoEdicao ? Constantes.MsgMetaEditadaComSucesso : Constantes.MsgMetaCadastrada);
                 FecharJanela?.Invoke();
