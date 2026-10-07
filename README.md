@@ -18,9 +18,13 @@ O objetivo do projeto é permitir o gerenciamento de metas comerciais associadas
 
 ✅ Validação de regras de negócio
 
-✅ Persistência de dados em banco de dados SQL Server
+✅ Persistência de dados em banco de dados SQL Server, com índice único para evitar metas duplicadas
 
 ✅ API REST completa (CRUD) para Vendedor, Produto e Meta
+
+✅ Tratamento global de exceções na API, com respostas padronizadas (`ProblemDetails`)
+
+✅ Injeção de Dependência centralizada, compartilhada entre WPF e API
 
 ✅ Testes unitários utilizando xUnit
 
@@ -38,7 +42,7 @@ Algumas regras implementadas:
 - Validação de campos obrigatórios.
 - Compatibilidade entre o tipo da meta e o produto selecionado.
 - Aplicação de regras específicas para metas baseadas em litros (só produtos líquidos).
-- Não permitir duas metas idênticas para o mesmo vendedor, produto e periodicidade.
+- Não permitir duas metas idênticas para o mesmo vendedor, produto e periodicidade — garantido tanto na validação de negócio quanto por índice único no banco de dados.
 - Não permitir cadastro de vendedor sem nome.
 - Não permitir cadastro de produto sem nome.
 - Não permitir vendedores ou produtos duplicados (mesmo nome, ignorando maiúsculas/minúsculas).
@@ -67,7 +71,7 @@ As metas podem ser configuradas como **Diária**, **Semanal** ou **Mensal**.
 
 # Arquitetura da Solução
 
-A solução foi desenvolvida seguindo o princípio de **separação de responsabilidades**, mantendo a interface desacoplada das regras de negócio. Tanto a aplicação desktop quanto a API consomem a mesma camada de regra de negócio, que concentra o acesso a dados via Entity Framework Core.
+A solução foi desenvolvida seguindo o princípio de **separação de responsabilidades**, mantendo a interface desacoplada das regras de negócio. Tanto a aplicação desktop quanto a API consomem a mesma camada de regra de negócio, que concentra o acesso a dados via Entity Framework Core — sem comunicação HTTP entre WPF e API.
 
 ```text
 SalesGoalsManager
@@ -85,27 +89,40 @@ SalesGoalsManager
                             ▼
             SalesGoalsManager.RegraDeNegocio
        (Entidades, DTOs, Repositórios, Cadastros,
-              Validações, Contexto EF Core)
+         Consultas, Validações, Contexto EF Core)
                             │
                             ▼
                       SQL Server
 ```
 
+## Injeção de Dependência
+
+Cada projeto expõe um método de extensão de `IServiceCollection`, registrado no seu respectivo *Composition Root*:
+
+- `SalesGoalsManager.RegraDeNegocio/DependencyInjection/ServiceCollectionExtensions.cs` — método `AddRegraDeNegocio()`, registra `DbContext`, repositórios, validações, consultas e cadastros. É o único lugar que conhece os detalhes de registro dessa camada; não depende de WPF nem de ASP.NET Core.
+- `SalesGoalsManager.WPF/DependencyInjection/ServiceCollectionExtensions.cs` — método `AddViewModels()`, registra os ViewModels da aplicação desktop.
+
+O `App.xaml.cs` (WPF) e o `Program.cs` (API) são os únicos pontos que chamam `AddRegraDeNegocio()` diretamente — cada ViewModel ou Controller recebe suas dependências via injeção no construtor, sem nenhum `Service Locator` espalhado pelo código.
+
 ## SalesGoalsManager.RegraDeNegocio
 
-Camada responsável pela lógica de domínio da aplicação. É a única camada que conhece o Entity Framework Core e o banco de dados — tanto o WPF quanto a API a consomem diretamente, sem comunicação HTTP entre si.
+Camada responsável pela lógica de domínio da aplicação. É a única camada que conhece o Entity Framework Core e o banco de dados.
 
 Contém:
 
-- `Dto/` — objetos de transferência de dados compartilhados entre WPF e API
+- `Dto/` — objetos de transferência de dados **compartilhados entre WPF e API** (um único `MetaVendedorDto`, `ProdutoDto` e `VendedorDto` usados em toda a solução, sem duplicação nem mapeamento entre camadas)
+  - `Dto/Enum/` — enums de domínio (`Periodicidade`, `TipoMeta`)
 - `Entidades/` — entidades mapeadas pelo Entity Framework Core
+  - `Entidades/Contexto/` — `DbContext` e configuração do Entity Framework Core
 - `Interfaces/` — contratos dos repositórios (`IMetaRepositorio`, `IProdutoRepositorio`, `IVendedorRepositorio`)
 - `Repositorios/` — implementação de acesso a dados via EF Core
 - `Cadastro/` — classes de orquestração de salvar/editar/excluir (`MetaCadastro`, `ProdutoCadastro`, `VendedorCadastro`)
-- `Validacoes/` — regras de validação de negócio para cada entidade
-- `Contexto/` — `DbContext` e configuração do Entity Framework Core
-- `Migrations/` — histórico de migrations do banco de dados
+- `Consulta/` — classes de leitura/listagem (`MetaConsulta`, `ProdutoConsulta`, `VendedorConsulta`)
+- `Validacao/` — regras de validação de negócio para cada entidade
+- `Comuns/` — classes utilitárias compartilhadas, incluindo `NotifyPropertyChangedBase` (usada pelos DTOs para suportar binding reativo no WPF sem depender do WPF)
 - `Extensoes/` — métodos de extensão (string, enum) e exceções customizadas
+- `Migrations/` — histórico de migrations do banco de dados
+- `DependencyInjection/` — registro centralizado das dependências da camada
 
 ### Principais entidades
 
@@ -127,7 +144,14 @@ Projeto ASP.NET Core responsável por disponibilizar os serviços da aplicação
 | `ProdutoController` | `GET /Produto`, `GET /Produto/{id}`, `POST /Produto`, `PUT /Produto/{id}`, `DELETE /Produto/{id}` |
 | `VendedorController` | `GET /Vendedor`, `GET /Vendedor/{id}`, `POST /Vendedor`, `PUT /Vendedor/{id}`, `DELETE /Vendedor/{id}` |
 
-Todas as operações de escrita (`POST`/`PUT`) passam pelas classes de `Cadastro`, que aplicam as validações de negócio antes de persistir — erros de validação retornam `400 Bad Request` com a mensagem correspondente.
+### Tratamento de erros
+
+Um middleware global (`Middlewares/ExceptionHandlingMiddleware.cs`) centraliza o tratamento de exceções de toda a API:
+
+- Erros de validação de negócio (`ValidacaoDadosException`) retornam `400 Bad Request`, com a mensagem de validação no corpo da resposta.
+- Qualquer outra exceção não tratada retorna `500 Internal Server Error`, com uma mensagem genérica — o detalhe do erro é registrado em log no servidor, nunca exposto ao cliente.
+
+Isso elimina a repetição de `try/catch` em cada Controller e padroniza o formato de erro retornado (`ProblemDetails`).
 
 A API permite que outras aplicações (por exemplo, um front-end web) possam consumir as funcionalidades do sistema além da aplicação desktop.
 
@@ -135,7 +159,7 @@ A API permite que outras aplicações (por exemplo, um front-end web) possam con
 
 ## SalesGoalsManager.WPF
 
-Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a camada `RegraDeNegocio` diretamente (sem HTTP), através de uma fábrica de serviços.
+Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a camada `RegraDeNegocio` diretamente (sem HTTP), com todas as dependências injetadas via construtor.
 
 ### Telas
 
@@ -146,13 +170,12 @@ Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a camada
 
 ### Estrutura
 
-- Views
-- ViewModels
-- Commands
-- Converters
-- Recursos visuais
+- `Interface/` — Views (`.xaml`) e ViewModels
+- `Interface/Converters/` — conversores de binding (formatação monetária, comparação de enum, etc.)
+- `Comuns/` — classes base de ViewModel e `RelayCommand`
+- `DependencyInjection/` — registro dos ViewModels da aplicação
 
-O objetivo é manter a interface desacoplada das regras de negócio, facilitando manutenção e evolução do sistema.
+O objetivo é manter a interface desacoplada das regras de negócio, facilitando manutenção e evolução do sistema. ViewModels que precisam abrir outras telas (como editar uma meta) recebem *factories* (`Func<T, TViewModel>`) via construtor, em vez de resolver dependências diretamente do container.
 
 ---
 
@@ -160,11 +183,11 @@ O objetivo é manter a interface desacoplada das regras de negócio, facilitando
 
 Projeto responsável pelos testes unitários utilizando xUnit.
 
-O foco dos testes é garantir a integridade das validações e regras de negócio da aplicação, com classes de teste dedicadas para cada entidade:
+O foco dos testes é garantir a integridade das validações e regras de negócio da aplicação, com classes de teste organizadas por camada:
 
-- `MetaVendedorValidacaoTestes`
-- `CadastroProdutoValidacaoTestes`
-- `CadastroVendedorValidacaoTestes`
+- `Validacao/` — `MetaVendedorValidacaoTestes`
+- `Cadastro/` — `CadastroProdutoTeste`, `CadastroVendedorTeste`
+- `Consulta/` — reservado para testes das classes de consulta
 
 ---
 
@@ -174,7 +197,9 @@ O foco dos testes é garantir a integridade das validações e regras de negóci
 - Repository Pattern
 - DTO Pattern
 - Entity Framework Core (Code First)
-- Injeção de Dependência (ASP.NET Core DI Container)
+- Injeção de Dependência via construtor (Constructor Injection), com Composition Root único por aplicação
+- Factory Pattern (`Func<T, TViewModel>`) para criação de ViewModels parametrizados
+- Middleware de tratamento global de exceções
 - REST API
 - Orientação a Objetos
 - Separação de Responsabilidades
@@ -190,7 +215,7 @@ O projeto utiliza:
 - Entity Framework Core
 - Migrations (Code First)
 
-As tabelas e estruturas do banco de dados são gerenciadas através das migrations do Entity Framework, localizadas no projeto `SalesGoalsManager.RegraDeNegocio`.
+As tabelas e estruturas do banco de dados são gerenciadas através das migrations do Entity Framework, localizadas no projeto `SalesGoalsManager.RegraDeNegocio`. A tabela `Meta` possui um índice único composto (`VendedorId` + `ProdutoId` + `Periodicidade`), garantindo no próprio banco a regra de não duplicidade de metas.
 
 ---
 
@@ -247,6 +272,7 @@ A documentação completa dos endpoints pode ser acessada através do Swagger ao
 - WPF
 - XAML
 - MVVM
+- Microsoft.Extensions.DependencyInjection
 
 ## Testes
 
@@ -283,6 +309,8 @@ Verifique o arquivo `appsettings.json` em `SalesGoalsManager.Api` e ajuste a con
   "SalesGoalsManagerConnectionString": "Server=(localdb)\\mssqllocaldb;Database=SalesGoalsManagerDb;Trusted_Connection=True;TrustServerCertificate=True;"
 }
 ```
+
+A aplicação WPF usa a mesma connection string, definida como constante em `App.xaml.cs`.
 
 ## 3. Restaurar Pacotes
 
@@ -325,20 +353,76 @@ SalesGoalsManager.RegraDeNegocio
 │   ├── MetaCadastro.cs
 │   ├── ProdutoCadastro.cs
 │   └── VendedorCadastro.cs
-├── Contexto
+├── Comuns
+│   ├── Constantes.cs
+│   └── NotifyPropertyChangedBase.cs
+├── Consulta
+│   ├── MetaConsulta.cs
+│   ├── ProdutoConsulta.cs
+│   └── VendedorConsulta.cs
+├── DependencyInjection
+│   └── ServiceCollectionExtensions.cs
 ├── Dto
+│   ├── MetaVendedorDto.cs
+│   ├── ProdutoDto.cs
+│   ├── VendedorDto.cs
+│   └── Enum
+│       ├── Periodicidade.cs
+│       └── TipoMeta.cs
 ├── Entidades
+│   ├── Meta.cs
+│   ├── Produto.cs
+│   ├── Vendedor.cs
+│   └── Contexto
+│       └── SalesGoalsManagerDbContext.cs
 ├── Extensoes
+│   ├── ExtensaoEnum.cs
+│   ├── ExtensaoString.cs
+│   ├── Validacoes.cs
+│   └── Exceptions
+│       └── ValidacaoDadosException.cs
 ├── Interfaces
+│   ├── IMetaRepositorio.cs
+│   ├── IProdutoRepositorio.cs
+│   └── IVendedorRepositorio.cs
 ├── Migrations
 ├── Repositorios
 │   ├── MetaRepositorio.cs
 │   ├── ProdutoRepositorio.cs
 │   └── VendedorRepositorio.cs
-└── Validacoes
+└── Validacao
     ├── MetaVendedorValidacao.cs
     ├── CadastroProdutoValidacao.cs
     └── CadastroVendedorValidacao.cs
+```
+
+```text
+SalesGoalsManager.Api
+├── Controllers
+│   ├── MetaController.cs
+│   ├── ProdutoController.cs
+│   └── VendedorController.cs
+├── Middlewares
+│   └── ExceptionHandlingMiddleware.cs
+└── Program.cs
+```
+
+```text
+SalesGoalsManager.WPF
+├── App.xaml.cs
+├── Comuns
+│   ├── Comandos.cs
+│   ├── RelayCommand.cs
+│   └── ViewModelBase.cs
+├── DependencyInjection
+│   └── ServiceCollectionExtensions.cs
+└── Interface
+    ├── CadastroMeta.xaml(.cs)
+    ├── CadastroProduto.xaml(.cs)
+    ├── CadastroVendedor.xaml(.cs)
+    ├── TelaInicial.xaml(.cs)
+    ├── Converters
+    └── ViewModel
 ```
 
 ---
@@ -348,7 +432,7 @@ SalesGoalsManager.RegraDeNegocio
 - [ ] Autenticação e autorização (JWT)
 - [ ] Paginação nos endpoints de listagem
 - [ ] Testes de integração da API
-- [ ] Testes unitários para as classes de Cadastro (com mock de repositório)
+- [ ] Testes unitários para as classes de Consulta (com mock de repositório)
 - [ ] Pipeline de CI (build + testes a cada push)
 - [ ] Exportação de metas para Excel
 - [ ] Front-end web (Angular) consumindo a API
@@ -364,15 +448,11 @@ Os testes unitários podem ser executados através do comando:
 dotnet test
 ```
 
-Atualmente os testes validam as regras de negócio críticas da aplicação, cobrindo os validadores de Meta, Produto e Vendedor.
+Atualmente os testes cobrem as regras de validação (Meta, Produto, Vendedor) e as classes de orquestração de cadastro (`Cadastro/`).
 
 ---
 
-# Licença
 
-Este projeto está licenciado sob a licença MIT — veja o arquivo [LICENSE](LICENSE) para mais detalhes.
-
----
 
 # Autor
 
