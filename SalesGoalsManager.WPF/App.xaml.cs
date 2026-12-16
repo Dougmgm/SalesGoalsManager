@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
-using SalesGoalsManager.RegraDeNegocio.DependencyInjection;
+using SalesGoalsManager.Application.DependencyInjection;
+using SalesGoalsManager.Infrastructure.DependencyInjection;
 using SalesGoalsManager.WPF.Interface.ViewModel;
 using SalesGoalsManager.WPF.Interface;
 using System.Windows;
@@ -7,7 +8,7 @@ using SalesGoalsManager.WPF.DependencyInjection;
 
 namespace SalesGoalsManager.WPF
 {
-    public partial class App : Application
+    public partial class App : System.Windows.Application
     {
         public static IServiceProvider Services { get; private set; }
 
@@ -26,7 +27,8 @@ namespace SalesGoalsManager.WPF
 
             var services = new ServiceCollection();
 
-            services.AddRegraDeNegocio(ConnectionString);
+            services.AddInfrastructure(ConnectionString);
+            services.AddApplication();
             services.AddViewModels();                    
 
             Services = services.BuildServiceProvider();

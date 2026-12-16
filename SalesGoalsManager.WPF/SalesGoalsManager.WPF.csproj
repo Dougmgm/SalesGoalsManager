@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -9,18 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Extensoes\**" />
-    <Compile Remove="RegraDeNegocio\consulta\**" />
-    <EmbeddedResource Remove="Extensoes\**" />
-    <EmbeddedResource Remove="RegraDeNegocio\consulta\**" />
-    <None Remove="Extensoes\**" />
-    <None Remove="RegraDeNegocio\consulta\**" />
-    <Page Remove="Extensoes\**" />
-    <Page Remove="RegraDeNegocio\consulta\**" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\SalesGoalsManager.RegraDeNegocio\SalesGoalsManager.RegraDeNegocio.csproj" />
+    <ProjectReference Include="..\SalesGoalsManager.Application\SalesGoalsManager.Application.csproj" />
+    <ProjectReference Include="..\SalesGoalsManager.Infrastructure\SalesGoalsManager.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,4 +1,4 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Comuns;
+﻿using SalesGoalsManager.Application.Comuns;
 using System.Windows.Input;
 
 namespace SalesGoalsManager.WPF.Comuns

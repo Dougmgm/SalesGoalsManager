@@ -1,6 +1,6 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Dto;
+using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Comuns;
+using SalesGoalsManager.Application.Dto;
 using SalesGoalsManager.WPF.Comuns;
 using System.Windows;
 
@@ -8,15 +8,24 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
 {
     public class CadastroVendedorViewModel : ViewModelBase
     {
-        public Action FecharJanela { get; set; }
+        public Action? FecharJanela { get; set; }
 
-        public VendedorDto Vendedor { get; set; } = new VendedorDto();
+        public VendedorDto Vendedor { get; }
 
+        public string Titulo => _modoEdicao ? "Editar Vendedor" : "Cadastrar Vendedor";
+
+        private readonly bool _modoEdicao;
         private readonly VendedorCadastro _vendedorCadastro;
 
-        public CadastroVendedorViewModel(VendedorCadastro vendedorCadastro)
+        public CadastroVendedorViewModel(VendedorCadastro vendedorCadastro, VendedorDto? vendedorSelecionado = null)
         {
             _vendedorCadastro = vendedorCadastro;
+            _modoEdicao = vendedorSelecionado is not null;
+
+            // Cópia: cancelar a edição não pode alterar o item exibido na listagem.
+            Vendedor = _modoEdicao
+                ? new VendedorDto { Id = vendedorSelecionado!.Id, NomeVendedor = vendedorSelecionado.NomeVendedor }
+                : new VendedorDto();
 
             CriarComandos();
         }
@@ -44,7 +53,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             try
             {
                 await _vendedorCadastro.SalvarAsync(Vendedor);
-                MessageBox.Show("Vendedor cadastrado com sucesso.");
+                MessageBox.Show(_modoEdicao ? Constantes.MsgVendedorEditado : Constantes.MsgVendedorCadastrado);
                 FecharJanela?.Invoke();
             }
             catch (Exception ex)

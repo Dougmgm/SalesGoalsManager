@@ -1,4 +1,4 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
+﻿using SalesGoalsManager.Domain.Enums;
 using System.Globalization;
 using System.Windows.Data;
 

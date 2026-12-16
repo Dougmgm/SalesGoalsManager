@@ -4,7 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:SalesGoalsManager.WPF.Interface"
-        Title="Cadastrar Vendedor" Height="180" Width="400"
+        Title="{Binding Titulo}" Height="180" Width="400"
         ResizeMode="NoResize"
         Background="#334355"
         WindowStartupLocation="CenterScreen">
