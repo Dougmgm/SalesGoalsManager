@@ -1,7 +1,7 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Consulta;
-using SalesGoalsManager.RegraDeNegocio.Dto;
+using Microsoft.Extensions.DependencyInjection;
+using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Consulta;
+using SalesGoalsManager.Application.Dto;
 using SalesGoalsManager.WPF.Interface.ViewModel;
 
 namespace SalesGoalsManager.WPF.DependencyInjection
@@ -11,25 +11,25 @@ namespace SalesGoalsManager.WPF.DependencyInjection
         public static IServiceCollection AddViewModels(this IServiceCollection services)
         {
             services.AddTransient<TelaInicialViewModel>();
-            services.AddTransient<CadastroMetaViewModel>();
-            services.AddTransient<CadastroProdutoViewModel>();
-            services.AddTransient<CadastroVendedorViewModel>();
+            services.AddTransient<ConsultaVendedorViewModel>();
+            services.AddTransient<ConsultaProdutoViewModel>();
 
-            services.AddTransient<Func<CadastroMetaViewModel>>(provider => () => provider.GetRequiredService<CadastroMetaViewModel>());
+            services.AddTransient<Func<ConsultaVendedorViewModel>>(provider => () => provider.GetRequiredService<ConsultaVendedorViewModel>());
+            services.AddTransient<Func<ConsultaProdutoViewModel>>(provider => () => provider.GetRequiredService<ConsultaProdutoViewModel>());
 
-            services.AddTransient<Func<CadastroProdutoViewModel>>(provider => () => provider.GetRequiredService<CadastroProdutoViewModel>());
+            // Factories parametrizadas: null = cadastro novo, DTO = edição.
+            services.AddTransient<Func<MetaVendedorDto?, CadastroMetaViewModel>>(provider => meta =>
+                new CadastroMetaViewModel(
+                    provider.GetRequiredService<MetaCadastro>(),
+                    provider.GetRequiredService<ProdutoConsulta>(),
+                    provider.GetRequiredService<VendedorConsulta>(),
+                    meta));
 
-            services.AddTransient<Func<CadastroVendedorViewModel>>(provider => () => provider.GetRequiredService<CadastroVendedorViewModel>());
+            services.AddTransient<Func<VendedorDto?, CadastroVendedorViewModel>>(provider => vendedor =>
+                new CadastroVendedorViewModel(provider.GetRequiredService<VendedorCadastro>(), vendedor));
 
-            services.AddTransient<Func<MetaVendedorDto, CadastroMetaViewModel>>(provider => meta =>
-            {
-                var metaCadastro = provider.GetRequiredService<MetaCadastro>();
-                var produtoConsulta = provider.GetRequiredService<ProdutoConsulta>();
-                var vendedorConsulta = provider.GetRequiredService<VendedorConsulta>();
-
-                return new CadastroMetaViewModel(metaCadastro, produtoConsulta, vendedorConsulta, meta);
-            });
-
+            services.AddTransient<Func<ProdutoDto?, CadastroProdutoViewModel>>(provider => produto =>
+                new CadastroProdutoViewModel(provider.GetRequiredService<ProdutoCadastro>(), produto));
 
             return services;
         }

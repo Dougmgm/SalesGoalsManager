@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Repositorios;
+using Microsoft.AspNetCore.Mvc;
+using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Consulta;
+using SalesGoalsManager.Application.Dto;
 
 namespace SalesGoalsManager.Api.Controllers
 {
@@ -9,60 +9,58 @@ namespace SalesGoalsManager.Api.Controllers
     [Route("[controller]")]
     public class MetaController : ControllerBase
     {
-        private readonly MetaRepositorio _metaRepository;
+        private readonly MetaConsulta _metaConsulta;
         private readonly MetaCadastro _metaCadastro;
-        private readonly ProdutoRepositorio _produtoRepository;
 
-        public MetaController(MetaRepositorio metaRepository, MetaCadastro metaCadastro, ProdutoRepositorio produtoRepository)
+        public MetaController(MetaConsulta metaConsulta, MetaCadastro metaCadastro)
         {
-            _metaRepository = metaRepository;
+            _metaConsulta = metaConsulta;
             _metaCadastro = metaCadastro;
-            _produtoRepository = produtoRepository;
         }
 
         [HttpGet]
-        public async Task<IActionResult> ObterTodas()
+        public async Task<IActionResult> ObterTodas([FromQuery] string? busca)
         {
-            var metas = await _metaRepository.ObterTodasAsync();
-
-            return Ok(metas);
+            return Ok(await _metaConsulta.BuscarAsync(busca));
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> ObterPorId(string id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> ObterPorId(int id)
         {
-            var meta = await _metaRepository.ObterPorIdAsync(id);
+            var meta = await _metaConsulta.ObterPorIdAsync(id.ToString());
 
-            if (meta is null)
-                return NotFound();
-
-            return Ok(meta);
+            return meta is null ? NotFound() : Ok(meta);
         }
 
         [HttpPost]
         public async Task<IActionResult> Cadastrar([FromBody] MetaVendedorDto meta)
         {
-            var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
+            meta.Id = null!; // POST sempre cria: um Id no corpo não pode transformar o cadastro em edição.
 
-            await _metaCadastro.SalvarAsync(meta, produto);
+            await _metaCadastro.SalvarAsync(meta);
 
             return Ok();
         }
 
-
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Atualizar(string id, [FromBody] MetaVendedorDto meta)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Atualizar(int id, [FromBody] MetaVendedorDto meta)
         {
-            meta.Id = id;
-            var produto = await _produtoRepository.ObterPorIdAsync(meta.Produto);
-            await _metaCadastro.SalvarAsync(meta, produto);
+            if (await _metaConsulta.ObterPorIdAsync(id.ToString()) is null)
+                return NotFound();
+
+            meta.Id = id.ToString();
+            await _metaCadastro.SalvarAsync(meta);
+
             return Ok();
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Excluir(string id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Excluir(int id)
         {
-            await _metaCadastro.ExcluirAsync(id);
+            if (await _metaConsulta.ObterPorIdAsync(id.ToString()) is null)
+                return NotFound();
+
+            await _metaCadastro.ExcluirAsync(id.ToString());
 
             return Ok();
         }

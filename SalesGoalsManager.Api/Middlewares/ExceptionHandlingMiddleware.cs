@@ -1,5 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc;
+using SalesGoalsManager.Domain.Exceptions;
 using System.Net;
 
 namespace SalesGoalsManager.Api.Middlewares
@@ -21,7 +21,7 @@ namespace SalesGoalsManager.Api.Middlewares
             {
                 await _next(context);
             }
-            catch (ValidationException ex)
+            catch (ValidacaoDadosException ex)
             {
                 await EscreverResposta(context, HttpStatusCode.BadRequest, ex.Message);
             }
@@ -41,10 +41,10 @@ namespace SalesGoalsManager.Api.Middlewares
                 Detail = mensagem
             };
 
-            context.Response.ContentType = "application/problem+json";
             context.Response.StatusCode = (int)statusCode;
 
-            await context.Response.WriteAsJsonAsync(problemDetails);
+            // WriteAsJsonAsync sobrescreveria o content type para application/json.
+            await context.Response.WriteAsJsonAsync(problemDetails, (System.Text.Json.JsonSerializerOptions?)null, "application/problem+json");
         }
     }
 }

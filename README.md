@@ -46,7 +46,12 @@ Algumas regras implementadas:
 - Não permitir cadastro de vendedor sem nome.
 - Não permitir cadastro de produto sem nome.
 - Não permitir vendedores ou produtos duplicados (mesmo nome, ignorando maiúsculas/minúsculas).
+- Categoria do produto obrigatória.
+- Não permitir excluir vendedor ou produto que possua metas vinculadas (mensagem amigável, sem exclusão em cascata).
+- Não permitir alterar a categoria de um produto para não líquido se ele possuir metas em litros.
 - Validação das informações antes da persistência dos dados.
+
+> A chave de unicidade da meta é **Vendedor + Produto + Periodicidade**. O tipo da meta não faz parte da chave: um vendedor pode ter várias metas do mesmo tipo (ex.: R$) para produtos ou periodicidades diferentes, mas não duas metas para o mesmo produto e periodicidade.
 
 ### Tipos de Meta
 
@@ -71,102 +76,124 @@ As metas podem ser configuradas como **Diária**, **Semanal** ou **Mensal**.
 
 # Arquitetura da Solução
 
-A solução foi desenvolvida seguindo o princípio de **separação de responsabilidades**, mantendo a interface desacoplada das regras de negócio. Tanto a aplicação desktop quanto a API consomem a mesma camada de regra de negócio, que concentra o acesso a dados via Entity Framework Core — sem comunicação HTTP entre WPF e API.
+A solução segue a **Onion Architecture**: as dependências sempre apontam para o centro. O núcleo (Domain + Application) concentra as regras de negócio e não conhece banco de dados, WPF ou ASP.NET Core. WPF e API são camadas externas que consomem **a mesma Application**: uma regra alterada vale ao mesmo tempo no Desktop e na Web, sem comunicação HTTP entre WPF e API.
 
 ```text
 SalesGoalsManager
 │
-├── SalesGoalsManager.RegraDeNegocio
-├── SalesGoalsManager.RegraDeNegocio.Testes
-├── SalesGoalsManager.WPF
-└── SalesGoalsManager.Api
+├── SalesGoalsManager.Domain           (núcleo)
+├── SalesGoalsManager.Application      (regras de negócio / casos de uso)
+├── SalesGoalsManager.Infrastructure   (EF Core, SQL Server, migrations)
+├── SalesGoalsManager.Api              (apresentação Web)
+├── SalesGoalsManager.WPF              (apresentação Desktop)
+└── SalesGoalsManager.Testes
 ```
 
 ```text
-   SalesGoalsManager.WPF          SalesGoalsManager.Api
-            │                              │
-            └──────────────┬───────────────┘
-                            ▼
-            SalesGoalsManager.RegraDeNegocio
-       (Entidades, DTOs, Repositórios, Cadastros,
-         Consultas, Validações, Contexto EF Core)
-                            │
-                            ▼
-                      SQL Server
+        SalesGoalsManager.Api        SalesGoalsManager.WPF        ← camadas externas (UI)
+                 │      └──────┬──────┘      │
+                 │             ▼             │
+                 │   SalesGoalsManager.Infrastructure             ← implementa os repositórios (EF Core)
+                 │             │
+                 └──────┬──────┘
+                        ▼
+            SalesGoalsManager.Application                         ← validações, cadastros, consultas,
+                        │                                            DTOs e interfaces de repositório
+                        ▼
+              SalesGoalsManager.Domain                            ← entidades, enums, exceção de negócio
 ```
+
+| Projeto | Depende de | Não pode depender de |
+|---|---|---|
+| Domain | — | qualquer outro |
+| Application | Domain | Infrastructure, EF Core, WPF, ASP.NET |
+| Infrastructure | Application | WPF, ASP.NET |
+| Api / WPF | Application, Infrastructure | um ao outro |
+
+A Application define as interfaces dos repositórios (`IMetaRepositorio`, ...) e a Infrastructure as implementa (inversão de dependência). Por isso as regras podem ser testadas com repositórios em memória, sem banco.
 
 ## Injeção de Dependência
 
-Cada projeto expõe um método de extensão de `IServiceCollection`, registrado no seu respectivo *Composition Root*:
+Cada camada expõe um método de extensão de `IServiceCollection`, chamado pelo *Composition Root* de cada aplicação:
 
-- `SalesGoalsManager.RegraDeNegocio/DependencyInjection/ServiceCollectionExtensions.cs` — método `AddRegraDeNegocio()`, registra `DbContext`, repositórios, validações, consultas e cadastros. É o único lugar que conhece os detalhes de registro dessa camada; não depende de WPF nem de ASP.NET Core.
-- `SalesGoalsManager.WPF/DependencyInjection/ServiceCollectionExtensions.cs` — método `AddViewModels()`, registra os ViewModels da aplicação desktop.
+- `SalesGoalsManager.Application/DependencyInjection` — `AddApplication()`: validações, cadastros e consultas.
+- `SalesGoalsManager.Infrastructure/DependencyInjection` — `AddInfrastructure(connectionString)`: `IDbContextFactory` e repositórios.
+- `SalesGoalsManager.WPF/DependencyInjection` — `AddViewModels()`: ViewModels e *factories* de telas.
 
-O `App.xaml.cs` (WPF) e o `Program.cs` (API) são os únicos pontos que chamam `AddRegraDeNegocio()` diretamente — cada ViewModel ou Controller recebe suas dependências via injeção no construtor, sem nenhum `Service Locator` espalhado pelo código.
+O `Program.cs` (API) e o `App.xaml.cs` (WPF) são os únicos pontos que chamam `AddApplication()` e `AddInfrastructure()`. Cada ViewModel ou Controller recebe suas dependências via construtor.
 
-## SalesGoalsManager.RegraDeNegocio
+Os repositórios usam `IDbContextFactory`: cada operação abre e descarta o próprio `DbContext`. Isso é necessário no WPF, que não tem escopo por requisição; um `DbContext` único viveria a aplicação inteira e, após um erro de gravação, manteria a entidade inválida rastreada, fazendo todas as gravações seguintes falharem.
 
-Camada responsável pela lógica de domínio da aplicação. É a única camada que conhece o Entity Framework Core e o banco de dados.
+## SalesGoalsManager.Domain
 
-Contém:
+Núcleo da solução, sem dependências externas.
 
-- `Dto/` — objetos de transferência de dados **compartilhados entre WPF e API** (um único `MetaVendedorDto`, `ProdutoDto` e `VendedorDto` usados em toda a solução, sem duplicação nem mapeamento entre camadas)
-  - `Dto/Enum/` — enums de domínio (`Periodicidade`, `TipoMeta`)
-- `Entidades/` — entidades mapeadas pelo Entity Framework Core
-  - `Entidades/Contexto/` — `DbContext` e configuração do Entity Framework Core
-- `Interfaces/` — contratos dos repositórios (`IMetaRepositorio`, `IProdutoRepositorio`, `IVendedorRepositorio`)
-- `Repositorios/` — implementação de acesso a dados via EF Core
-- `Cadastro/` — classes de orquestração de salvar/editar/excluir (`MetaCadastro`, `ProdutoCadastro`, `VendedorCadastro`)
-- `Consulta/` — classes de leitura/listagem (`MetaConsulta`, `ProdutoConsulta`, `VendedorConsulta`)
-- `Validacao/` — regras de validação de negócio para cada entidade
-- `Comuns/` — classes utilitárias compartilhadas, incluindo `NotifyPropertyChangedBase` (usada pelos DTOs para suportar binding reativo no WPF sem depender do WPF)
-- `Extensoes/` — métodos de extensão (string, enum) e exceções customizadas
-- `Migrations/` — histórico de migrations do banco de dados
-- `DependencyInjection/` — registro centralizado das dependências da camada
+- `Entidades/` — `Meta`, `Produto`, `Vendedor`
+- `Enums/` — `Periodicidade`, `TipoMeta`, `CategoriaProduto`
+- `Exceptions/` — `ValidacaoDadosException`, a única exceção de regra de negócio (a API a converte em `400 Bad Request`)
 
-### Principais entidades
+## SalesGoalsManager.Application
 
-- Meta
-- Produto
-- Vendedor
+Regras de negócio compartilhadas entre WPF e API.
+
+- `Dto/` — `MetaVendedorDto`, `ProdutoDto` e `VendedorDto`, **os mesmos para WPF e API**
+- `Interfaces/` — contratos dos repositórios
+- `Validacao/` — regras de validação de cada entidade
+- `Cadastro/` — salvar/editar/excluir (`MetaCadastro`, `ProdutoCadastro`, `VendedorCadastro`), incluindo o bloqueio de exclusão com metas vinculadas
+- `Consulta/` — leitura, listagem e busca (`MetaConsulta`, `ProdutoConsulta`, `VendedorConsulta`)
+- `Comuns/` — `Constantes` (mensagens) e `NotifyPropertyChangedBase` (binding reativo no WPF sem depender do WPF)
+- `Extensoes/` — métodos de extensão
+- `DependencyInjection/` — `AddApplication()`
+
+## SalesGoalsManager.Infrastructure
+
+Única camada que conhece o Entity Framework Core e o SQL Server.
+
+- `Contexto/` — `SalesGoalsManagerDbContext` e mapeamentos
+- `Repositorios/` — implementação das interfaces da Application (converte violação do índice único e de FK em `ValidacaoDadosException`)
+- `Migrations/` — histórico de migrations
+- `DbContextDesignTimeFactory.cs` — usado pelo `dotnet ef`
+- `DependencyInjection/` — `AddInfrastructure()`
 
 ---
 
 ## SalesGoalsManager.Api
 
-Projeto ASP.NET Core responsável por disponibilizar os serviços da aplicação via HTTP, consumindo diretamente as classes de `RegraDeNegocio`.
+Projeto ASP.NET Core (camada de apresentação Web). Os Controllers dependem **apenas da Application** (`*Consulta` e `*Cadastro`), nunca de repositórios ou do EF Core.
 
 ### Controllers
 
 | Controller | Endpoints |
 |---|---|
-| `MetaController` | `GET /Meta`, `GET /Meta/{id}`, `POST /Meta`, `PUT /Meta/{id}`, `DELETE /Meta/{id}` |
+| `MetaController` | `GET /Meta?busca=`, `GET /Meta/{id}`, `POST /Meta`, `PUT /Meta/{id}`, `DELETE /Meta/{id}` |
 | `ProdutoController` | `GET /Produto`, `GET /Produto/{id}`, `POST /Produto`, `PUT /Produto/{id}`, `DELETE /Produto/{id}` |
 | `VendedorController` | `GET /Vendedor`, `GET /Vendedor/{id}`, `POST /Vendedor`, `PUT /Vendedor/{id}`, `DELETE /Vendedor/{id}` |
+
+- `{id}` aceita apenas números; um id inválido ou inexistente retorna `404 Not Found`.
+- Em `POST /Meta`, `vendedor` e `produto` são os **Ids**; `nomeVendedor` e `produtoNome` são apenas informativos.
+- `POST` sempre cria um novo registro (um `id` no corpo é ignorado).
 
 ### Tratamento de erros
 
 Um middleware global (`Middlewares/ExceptionHandlingMiddleware.cs`) centraliza o tratamento de exceções de toda a API:
 
-- Erros de validação de negócio (`ValidacaoDadosException`) retornam `400 Bad Request`, com a mensagem de validação no corpo da resposta.
-- Qualquer outra exceção não tratada retorna `500 Internal Server Error`, com uma mensagem genérica — o detalhe do erro é registrado em log no servidor, nunca exposto ao cliente.
+- Erros de regra de negócio (`ValidacaoDadosException`) retornam `400 Bad Request`, com a mensagem de validação no corpo da resposta.
+- Qualquer outra exceção não tratada retorna `500 Internal Server Error`, com uma mensagem genérica. O detalhe do erro é registrado em log no servidor, nunca exposto ao cliente.
 
-Isso elimina a repetição de `try/catch` em cada Controller e padroniza o formato de erro retornado (`ProblemDetails`).
-
-A API permite que outras aplicações (por exemplo, um front-end web) possam consumir as funcionalidades do sistema além da aplicação desktop.
+Não há `try/catch` nos Controllers. O formato de erro é padronizado (`ProblemDetails`, `application/problem+json`).
 
 ---
 
 ## SalesGoalsManager.WPF
 
-Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a camada `RegraDeNegocio` diretamente (sem HTTP), com todas as dependências injetadas via construtor.
+Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a Application diretamente (sem HTTP), com todas as dependências injetadas via construtor.
 
 ### Telas
 
-- **Tela Inicial** — listagem, busca e exclusão de metas cadastradas
+- **Tela Inicial** — listagem, busca, edição e exclusão de metas; acesso às telas de Vendedores e Produtos
 - **Cadastro de Meta** — cadastro e edição de metas, com seleção de vendedor, produto, tipo de meta e periodicidade
-- **Cadastro de Vendedor** — cadastro e edição de vendedores
-- **Cadastro de Produto** — cadastro e edição de produtos, com seleção de categoria
+- **Vendedores** — listagem, cadastro, edição e exclusão de vendedores
+- **Produtos** — listagem, cadastro, edição e exclusão de produtos, com seleção de categoria
 
 ### Estrutura
 
@@ -175,25 +202,26 @@ Aplicação Desktop desenvolvida utilizando WPF e padrão MVVM. Consome a camada
 - `Comuns/` — classes base de ViewModel e `RelayCommand`
 - `DependencyInjection/` — registro dos ViewModels da aplicação
 
-O objetivo é manter a interface desacoplada das regras de negócio, facilitando manutenção e evolução do sistema. ViewModels que precisam abrir outras telas (como editar uma meta) recebem *factories* (`Func<T, TViewModel>`) via construtor, em vez de resolver dependências diretamente do container.
+ViewModels que precisam abrir outras telas recebem *factories* (`Func<TDto?, TViewModel>`: `null` = cadastro, DTO = edição) via construtor, em vez de resolver dependências diretamente do container.
 
 ---
 
-## SalesGoalsManager.RegraDeNegocio.Testes
+## SalesGoalsManager.Testes
 
-Projeto responsável pelos testes unitários utilizando xUnit.
+Testes unitários com xUnit. Não dependem de banco de dados: as regras da Application são testadas com repositórios em memória (`Fakes/`).
 
-O foco dos testes é garantir a integridade das validações e regras de negócio da aplicação, com classes de teste organizadas por camada:
-
-- `Validacao/` — `MetaVendedorValidacaoTestes`
-- `Cadastro/` — `CadastroProdutoTeste`, `CadastroVendedorTeste`
-- `Consulta/` — reservado para testes das classes de consulta
-
+- `Validacao/` — `MetaVendedorValidacaoTestes`, `CadastroProdutoValidacaoTestes`, `CadastroVendedorValidacaoTestes`
+- `Cadastro/` — `MetaCadastroTestes`, `ProdutoCadastroTestes`, `VendedorCadastroTestes` (orquestração, bloqueio de exclusão, troca de categoria)
+- `Consulta/` — `MetaConsultaTestes` (busca)
+- `Api/` — `ExceptionHandlingMiddlewareTestes` (mapeamento de exceções para 400/500)
+- `Fakes/` — repositórios em memória
 ---
 
 # Padrões e Conceitos Utilizados
 
 - MVVM (Model-View-ViewModel)
+- Onion Architecture (Domain, Application, Infrastructure e camadas de apresentação)
+- Inversão de Dependência (interfaces na Application, implementação na Infrastructure)
 - Repository Pattern
 - DTO Pattern
 - Entity Framework Core (Code First)
@@ -215,7 +243,7 @@ O projeto utiliza:
 - Entity Framework Core
 - Migrations (Code First)
 
-As tabelas e estruturas do banco de dados são gerenciadas através das migrations do Entity Framework, localizadas no projeto `SalesGoalsManager.RegraDeNegocio`. A tabela `Meta` possui um índice único composto (`VendedorId` + `ProdutoId` + `Periodicidade`), garantindo no próprio banco a regra de não duplicidade de metas.
+As tabelas e estruturas do banco de dados são gerenciadas através das migrations do Entity Framework, localizadas no projeto `SalesGoalsManager.Infrastructure`. A tabela `Meta` possui um índice único composto (`VendedorId` + `ProdutoId` + `Periodicidade`), garantindo no próprio banco a regra de não duplicidade de metas.
 
 ---
 
@@ -246,7 +274,7 @@ DELETE /Produto/{id}
 ### Metas
 
 ```http
-GET    /Meta
+GET    /Meta?busca={termo}
 GET    /Meta/{id}
 POST   /Meta
 PUT    /Meta/{id}
@@ -310,7 +338,7 @@ Verifique o arquivo `appsettings.json` em `SalesGoalsManager.Api` e ajuste a con
 }
 ```
 
-A aplicação WPF usa a mesma connection string, definida como constante em `App.xaml.cs`.
+A aplicação WPF usa a mesma connection string, definida como constante em `App.xaml.cs`, e o `dotnet ef` usa a definida em `SalesGoalsManager.Infrastructure/DbContextDesignTimeFactory.cs`. Ao trocar de servidor, ajuste os três pontos.
 
 ## 3. Restaurar Pacotes
 
@@ -321,7 +349,7 @@ dotnet restore
 ## 4. Aplicar as Migrations
 
 ```bash
-cd SalesGoalsManager.RegraDeNegocio
+cd SalesGoalsManager.Infrastructure
 dotnet ef database update
 ```
 
@@ -348,7 +376,21 @@ como projeto de inicialização, e execute (F5).
 # Estrutura do Projeto
 
 ```text
-SalesGoalsManager.RegraDeNegocio
+SalesGoalsManager.Domain
+├── Entidades
+│   ├── Meta.cs
+│   ├── Produto.cs
+│   └── Vendedor.cs
+├── Enums
+│   ├── CategoriaProduto.cs
+│   ├── Periodicidade.cs
+│   └── TipoMeta.cs
+└── Exceptions
+    └── ValidacaoDadosException.cs
+```
+
+```text
+SalesGoalsManager.Application
 ├── Cadastro
 │   ├── MetaCadastro.cs
 │   ├── ProdutoCadastro.cs
@@ -361,39 +403,36 @@ SalesGoalsManager.RegraDeNegocio
 │   ├── ProdutoConsulta.cs
 │   └── VendedorConsulta.cs
 ├── DependencyInjection
-│   └── ServiceCollectionExtensions.cs
+│   └── ServiceCollectionExtensions.cs   (AddApplication)
 ├── Dto
 │   ├── MetaVendedorDto.cs
 │   ├── ProdutoDto.cs
-│   ├── VendedorDto.cs
-│   └── Enum
-│       ├── Periodicidade.cs
-│       └── TipoMeta.cs
-├── Entidades
-│   ├── Meta.cs
-│   ├── Produto.cs
-│   ├── Vendedor.cs
-│   └── Contexto
-│       └── SalesGoalsManagerDbContext.cs
+│   └── VendedorDto.cs
 ├── Extensoes
 │   ├── ExtensaoEnum.cs
-│   ├── ExtensaoString.cs
-│   ├── Validacoes.cs
-│   └── Exceptions
-│       └── ValidacaoDadosException.cs
+│   └── Validacoes.cs
 ├── Interfaces
 │   ├── IMetaRepositorio.cs
 │   ├── IProdutoRepositorio.cs
 │   └── IVendedorRepositorio.cs
+└── Validacao
+    ├── MetaVendedorValidacao.cs
+    ├── CadastroProdutoValidacao.cs
+    └── CadastroVendedorValidacao.cs
+```
+
+```text
+SalesGoalsManager.Infrastructure
+├── Contexto
+│   └── SalesGoalsManagerDbContext.cs
+├── DependencyInjection
+│   └── ServiceCollectionExtensions.cs   (AddInfrastructure)
 ├── Migrations
 ├── Repositorios
 │   ├── MetaRepositorio.cs
 │   ├── ProdutoRepositorio.cs
 │   └── VendedorRepositorio.cs
-└── Validacao
-    ├── MetaVendedorValidacao.cs
-    ├── CadastroProdutoValidacao.cs
-    └── CadastroVendedorValidacao.cs
+└── DbContextDesignTimeFactory.cs
 ```
 
 ```text
@@ -411,18 +450,28 @@ SalesGoalsManager.Api
 SalesGoalsManager.WPF
 ├── App.xaml.cs
 ├── Comuns
-│   ├── Comandos.cs
 │   ├── RelayCommand.cs
 │   └── ViewModelBase.cs
 ├── DependencyInjection
-│   └── ServiceCollectionExtensions.cs
+│   └── ServiceCollectionExtensions.cs   (AddViewModels)
 └── Interface
     ├── CadastroMeta.xaml(.cs)
     ├── CadastroProduto.xaml(.cs)
     ├── CadastroVendedor.xaml(.cs)
+    ├── ConsultaProduto.xaml(.cs)
+    ├── ConsultaVendedor.xaml(.cs)
     ├── TelaInicial.xaml(.cs)
     ├── Converters
     └── ViewModel
+```
+
+```text
+SalesGoalsManager.Testes
+├── Api
+├── Cadastro
+├── Consulta
+├── Fakes
+└── Validacao
 ```
 
 ---
@@ -432,7 +481,6 @@ SalesGoalsManager.WPF
 - [ ] Autenticação e autorização (JWT)
 - [ ] Paginação nos endpoints de listagem
 - [ ] Testes de integração da API
-- [ ] Testes unitários para as classes de Consulta (com mock de repositório)
 - [ ] Pipeline de CI (build + testes a cada push)
 - [ ] Exportação de metas para Excel
 - [ ] Front-end web (Angular) consumindo a API
@@ -448,7 +496,7 @@ Os testes unitários podem ser executados através do comando:
 dotnet test
 ```
 
-Atualmente os testes cobrem as regras de validação (Meta, Produto, Vendedor) e as classes de orquestração de cadastro (`Cadastro/`).
+Os testes não dependem de banco de dados e cobrem as validações (Meta, Produto, Vendedor), os cadastros (`Cadastro/`, incluindo bloqueio de exclusão e troca de categoria), a busca de metas (`Consulta/`) e o tratamento de erros da API (`Api/`).
 
 ---
 

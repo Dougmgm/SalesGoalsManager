@@ -1,8 +1,8 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Consulta;
-using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Dto.Enum;
+﻿using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Comuns;
+using SalesGoalsManager.Application.Consulta;
+using SalesGoalsManager.Application.Dto;
+using SalesGoalsManager.Domain.Enums;
 using SalesGoalsManager.WPF.Comuns;
 using System.Windows;
 
@@ -65,7 +65,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         public Array ListaPeriodicidades => Enum.GetValues<Periodicidade>();
 
         public CadastroMetaViewModel(MetaCadastro metaCadastro, ProdutoConsulta produtoConsulta, VendedorConsulta vendedorConsulta,
-            MetaVendedorDto metaSelecionada = null)
+            MetaVendedorDto? metaSelecionada = null)
         {
             _metaCadastro = metaCadastro;
             _produtoConsulta = produtoConsulta;
@@ -125,7 +125,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
 
         public void Limpar()
         {
-            MetaVendedor.NomeVendedor = "";
+            VendedorSelecionado = null; // limpa Id e nome juntos, mantendo combo e DTO coerentes
             MetaVendedor.ValorMeta = 0;
         }
 
@@ -139,7 +139,7 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
         {
             try
             {
-                await _metaCadastro.SalvarAsync(MetaVendedor, ProdutoSelecionado);
+                await _metaCadastro.SalvarAsync(MetaVendedor);
 
                 MessageBox.Show(_modoEdicao ? Constantes.MsgMetaEditadaComSucesso : Constantes.MsgMetaCadastrada);
                 FecharJanela?.Invoke();

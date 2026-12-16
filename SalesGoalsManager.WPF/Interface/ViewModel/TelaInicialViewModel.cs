@@ -1,10 +1,8 @@
-﻿using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Comuns;
-using SalesGoalsManager.RegraDeNegocio.Consulta;
-using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Extensoes;
+using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Comuns;
+using SalesGoalsManager.Application.Consulta;
+using SalesGoalsManager.Application.Dto;
 using SalesGoalsManager.WPF.Comuns;
-using SalesGoalsManager.WPF.RegraDeNegocio.Dto;
 using System.Collections.ObjectModel;
 using System.Windows;
 
@@ -14,60 +12,73 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
     {
         private readonly MetaConsulta _metaConsulta;
         private readonly MetaCadastro _metaCadastro;
-        private readonly Func<CadastroVendedorViewModel> _criarCadastroVendedorViewModel;
-        private readonly Func<CadastroProdutoViewModel> _criarCadastroProdutoViewModel;
-        private readonly Func<MetaVendedorDto, CadastroMetaViewModel> _criarCadastroMetaViewModel;
+        private readonly Func<ConsultaVendedorViewModel> _criarConsultaVendedorViewModel;
+        private readonly Func<ConsultaProdutoViewModel> _criarConsultaProdutoViewModel;
+        private readonly Func<MetaVendedorDto?, CadastroMetaViewModel> _criarCadastroMetaViewModel;
 
-        public TelaInicialDto Tela { get; set; }
-        public ObservableCollection<MetaVendedorDto> ListaMetas { get; set; }
+        private string _textoDeBusca = "";
+        public string TextoDeBusca
+        {
+            get => _textoDeBusca;
+            set => SetProperty(ref _textoDeBusca, value, nameof(TextoDeBusca));
+        }
 
-        private ObservableCollection<MetaVendedorDto> _listaFiltrada;
+        private ObservableCollection<MetaVendedorDto> _listaFiltrada = new();
         public ObservableCollection<MetaVendedorDto> ListaFiltrada
         {
             get => _listaFiltrada;
             set => SetProperty(ref _listaFiltrada, value, nameof(ListaFiltrada));
         }
 
-        private string _totalRegistros;
+        private string _totalRegistros = "";
         public string TotalRegistros
         {
             get => _totalRegistros;
             set => SetProperty(ref _totalRegistros, value, nameof(TotalRegistros));
         }
 
-        private MetaVendedorDto _metaSelecionada;
-        public MetaVendedorDto MetaSelecionada
+        private MetaVendedorDto? _metaSelecionada;
+        public MetaVendedorDto? MetaSelecionada
         {
             get => _metaSelecionada;
             set => SetProperty(ref _metaSelecionada, value, nameof(MetaSelecionada));
         }
 
-        public TelaInicialViewModel(MetaConsulta metaConsulta, MetaCadastro metaCadastro, Func<CadastroVendedorViewModel> criarCadastroVendedorViewModel, 
-            Func<CadastroProdutoViewModel> criarCadastroProdutoViewModel, Func<MetaVendedorDto, CadastroMetaViewModel> criarCadastroMetaViewModel)
+        public TelaInicialViewModel(MetaConsulta metaConsulta, MetaCadastro metaCadastro,
+            Func<ConsultaVendedorViewModel> criarConsultaVendedorViewModel,
+            Func<ConsultaProdutoViewModel> criarConsultaProdutoViewModel,
+            Func<MetaVendedorDto?, CadastroMetaViewModel> criarCadastroMetaViewModel)
         {
             _metaConsulta = metaConsulta;
             _metaCadastro = metaCadastro;
-            _criarCadastroVendedorViewModel = criarCadastroVendedorViewModel;
-            _criarCadastroProdutoViewModel = criarCadastroProdutoViewModel;
+            _criarConsultaVendedorViewModel = criarConsultaVendedorViewModel;
+            _criarConsultaProdutoViewModel = criarConsultaProdutoViewModel;
             _criarCadastroMetaViewModel = criarCadastroMetaViewModel;
-
-            Tela = new TelaInicialDto();
 
             CriarComandos();
             _ = CarregarDados();
-            DefinirTotalRegistros();
         }
 
+        public void CriarComandos()
+        {
+            _comandos["LimparBusca"] = new RelayCommand(async x => await LimparBusca());
+            _comandos["BuscarMeta"] = new RelayCommand(async x => await CarregarDados());
+            _comandos["ExcluirMeta"] = new RelayCommand(async x => await ExcluirMeta());
+            _comandos["EditarMeta"] = new RelayCommand(async x => await EditarMeta());
+            _comandos["CadastrarMeta"] = new RelayCommand(async x => await AbrirCadastroMeta(null));
+            _comandos["AbrirVendedores"] = new RelayCommand(async x => await AbrirVendedores());
+            _comandos["AbrirProdutos"] = new RelayCommand(async x => await AbrirProdutos());
+        }
+
+        /// <summary>Recarrega as metas aplicando o texto de busca atual (a regra de busca fica em MetaConsulta).</summary>
         public async Task CarregarDados()
         {
             try
             {
-                var metas = await _metaConsulta.ListarTodasAsync();
+                var metas = await _metaConsulta.BuscarAsync(TextoDeBusca);
 
-                ListaMetas = new ObservableCollection<MetaVendedorDto>(metas);
-                ListaFiltrada = new ObservableCollection<MetaVendedorDto>(ListaMetas);
-
-                DefinirTotalRegistros();
+                ListaFiltrada = new ObservableCollection<MetaVendedorDto>(metas);
+                TotalRegistros = $"{metas.Count} Registro(s)";
             }
             catch (Exception ex)
             {
@@ -75,26 +86,27 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             }
         }
 
-        public void CriarComandos()
+        public async Task LimparBusca()
         {
-            _comandos["LimparBusca"] = new RelayCommand(x => LimparBusca());
-            _comandos["BuscarMeta"] = new RelayCommand(x => BuscarMeta());
-            _comandos["ExcluirMeta"] = new RelayCommand(x => ExcluirMeta());
-            _comandos["EditarMeta"] = new RelayCommand(x => EditarMeta());
-            _comandos["CadastrarMeta"] = new RelayCommand(x => CadastrarMeta());
-            _comandos["CadastrarVendedor"] = new RelayCommand(x => CadastrarVendedor());
-            _comandos["CadastrarProduto"] = new RelayCommand(x => CadastrarProduto());
+            TextoDeBusca = "";
+            await CarregarDados();
         }
 
-        public async void CadastrarProduto()
+        private async Task AbrirVendedores()
         {
-            var viewModel = _criarCadastroProdutoViewModel();
+            var viewModel = _criarConsultaVendedorViewModel();
+            var form = new ConsultaVendedor { DataContext = viewModel };
+            viewModel.FecharJanela = form.Close;
 
-            var form = new CadastroProduto 
-            { 
-                DataContext = viewModel 
-            };
+            form.ShowDialog();
 
+            await CarregarDados(); // nomes exibidos na grade podem ter mudado
+        }
+
+        private async Task AbrirProdutos()
+        {
+            var viewModel = _criarConsultaProdutoViewModel();
+            var form = new ConsultaProduto { DataContext = viewModel };
             viewModel.FecharJanela = form.Close;
 
             form.ShowDialog();
@@ -102,99 +114,45 @@ namespace SalesGoalsManager.WPF.Interface.ViewModel
             await CarregarDados();
         }
 
-        public async Task CadastrarVendedor()
+        private async Task AbrirCadastroMeta(MetaVendedorDto? meta)
         {
-            var viewModel = _criarCadastroVendedorViewModel();
-
-            var form = new CadastroVendedor
-            { 
-                DataContext = viewModel 
-            };
-            viewModel.FecharJanela = form.Close;
+            var form = new CadastroMeta(_criarCadastroMetaViewModel(meta));
 
             form.ShowDialog();
 
             await CarregarDados();
         }
 
-        private async void CadastrarMeta()
+        public async Task EditarMeta()
         {
-            var viewModel = _criarCadastroMetaViewModel(null);
-
-            var form = new CadastroMeta(viewModel);
-
-            form.ShowDialog();
-
-            await CarregarDados();
-        }
-
-        public async void EditarMeta()
-        {
-            if (MetaSelecionada.IsNull())
+            if (MetaSelecionada is null)
             {
                 MessageBox.Show(Constantes.MsgSelecionarMeta);
                 return;
             }
 
-            var viewModel = _criarCadastroMetaViewModel(MetaSelecionada);
-
-            var form = new CadastroMeta(viewModel);
-
-            form.ShowDialog();
-
-            await CarregarDados();
-        }
-
-        public void DefinirTotalRegistros(ObservableCollection<MetaVendedorDto> listaFiltrada = null)
-        {
-            var lista = listaFiltrada ?? ListaMetas;
-
-            if (lista is null || lista.Count == 0)
-                return;
-
-            TotalRegistros = $"{lista.Count} Registro(s)";
-        }
-
-        public void LimparBusca()
-        {
-            Tela.TextoDeBusca = "";
-            ListaFiltrada = new ObservableCollection<MetaVendedorDto>(ListaMetas);
-            DefinirTotalRegistros();
-        }
-
-        public void BuscarMeta()
-        {
-            if (Tela.TextoDeBusca.IsNullOrEmpty())
-                return;
-
-            string termo = Tela.TextoDeBusca.Trim().ToUpper();
-
-            var filtrado = ListaMetas.Where(x =>
-                x.NomeVendedor.ToUpper().Contains(termo) ||
-                x.ProdutoNome.ToUpper().Contains(termo) ||
-                x.TipoMeta.ToString().ToUpper().Contains(termo)).ToList();
-
-            ListaFiltrada = new ObservableCollection<MetaVendedorDto>(filtrado);
-            DefinirTotalRegistros(ListaFiltrada);
+            await AbrirCadastroMeta(MetaSelecionada);
         }
 
         public async Task ExcluirMeta()
         {
-            if (MetaSelecionada.IsNull())
+            if (MetaSelecionada is null)
             {
                 MessageBox.Show(Constantes.MsgSelecionarMeta);
                 return;
             }
 
-            if (MessageBox.Show(Constantes.MsgExcluirMeta, "Confirmação", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+            if (MessageBox.Show(Constantes.MsgExcluirMeta, "Confirmação", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                return;
+
+            try
             {
                 await _metaCadastro.ExcluirAsync(MetaSelecionada.Id);
-
-                ListaMetas.Remove(MetaSelecionada);
-
-                ListaFiltrada.Remove(MetaSelecionada);
-
-                DefinirTotalRegistros();
+                await CarregarDados();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message);
             }
         }
     }

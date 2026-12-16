@@ -1,7 +1,7 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using SalesGoalsManager.RegraDeNegocio.Cadastro;
-using SalesGoalsManager.RegraDeNegocio.Dto;
-using SalesGoalsManager.RegraDeNegocio.Repositorios;
+using Microsoft.AspNetCore.Mvc;
+using SalesGoalsManager.Application.Cadastro;
+using SalesGoalsManager.Application.Consulta;
+using SalesGoalsManager.Application.Dto;
 
 namespace SalesGoalsManager.Api.Controllers
 {
@@ -9,52 +9,59 @@ namespace SalesGoalsManager.Api.Controllers
     [Route("[controller]")]
     public class ProdutoController : ControllerBase
     {
-        private readonly ProdutoRepositorio _produtoRepositorio;
-        private readonly ProdutoCadastro _cadastroProduto;
+        private readonly ProdutoConsulta _produtoConsulta;
+        private readonly ProdutoCadastro _produtoCadastro;
 
-        public ProdutoController(ProdutoRepositorio produtoRepository, ProdutoCadastro produto)
+        public ProdutoController(ProdutoConsulta produtoConsulta, ProdutoCadastro produtoCadastro)
         {
-            _produtoRepositorio = produtoRepository;
-            _cadastroProduto = produto;
+            _produtoConsulta = produtoConsulta;
+            _produtoCadastro = produtoCadastro;
         }
 
         [HttpGet]
         public async Task<IActionResult> ObterTodos()
         {
-            var produtos = await _produtoRepositorio.ObterTodosAsync();
-            return Ok(produtos);
+            return Ok(await _produtoConsulta.ListarTodosAsync());
         }
 
-        [HttpGet("{id}")]
-        public async Task<IActionResult> ObterPorId(string id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> ObterPorId(int id)
         {
-            var produto = await _produtoRepositorio.ObterPorIdAsync(id);
+            var produto = await _produtoConsulta.ObterPorIdAsync(id.ToString());
 
-            if (produto is null)
-                return NotFound();
-
-            return Ok(produto);
+            return produto is null ? NotFound() : Ok(produto);
         }
 
         [HttpPost]
         public async Task<IActionResult> Cadastrar([FromBody] ProdutoDto produto)
         {
-            await _cadastroProduto.SalvarAsync(produto);
+            produto.Id = null!; // POST sempre cria: um Id no corpo não pode transformar o cadastro em edição.
+
+            await _produtoCadastro.SalvarAsync(produto);
+
             return Ok();
         }
 
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Atualizar(string id, [FromBody] ProdutoDto produto)
+        [HttpPut("{id:int}")]
+        public async Task<IActionResult> Atualizar(int id, [FromBody] ProdutoDto produto)
         {
-            produto.Id = id;
-            await _cadastroProduto.SalvarAsync(produto);
+            if (await _produtoConsulta.ObterPorIdAsync(id.ToString()) is null)
+                return NotFound();
+
+            produto.Id = id.ToString();
+            await _produtoCadastro.SalvarAsync(produto);
+
             return Ok();
         }
 
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Excluir(string id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Excluir(int id)
         {
-            await _cadastroProduto.ExcluirAsync(id);
+            if (await _produtoConsulta.ObterPorIdAsync(id.ToString()) is null)
+                return NotFound();
+
+            await _produtoCadastro.ExcluirAsync(id.ToString());
+
             return Ok();
         }
     }
